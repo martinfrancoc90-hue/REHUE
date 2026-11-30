@@ -17,6 +17,7 @@ create table rehue_usuarios (
   id serial primary key,
   lote int unique,                       -- null = cuenta del administrador
   nombre text not null default '',
+  celular text,                          -- para enviar el PIN por WhatsApp; solo lo ven administrador y soporte
   es_admin boolean not null default false,
   soporte boolean not null default false,
   activo boolean not null default true,   -- false = lote sin vender: no paga ni vota
@@ -145,7 +146,8 @@ begin
   return jsonb_build_object(
     'cfg', jsonb_build_object('nombre', c.nombre, 'admin', c.admin_nombre, 'alias', c.alias, 'lotes', c.lotes),
     'yo', jsonb_build_object('lote', u.lote, 'admin', u.es_admin, 'soporte', u.soporte, 'nombre', u.nombre),
-    'lotes', coalesce((select jsonb_agg(jsonb_build_object('lote', lote, 'nombre', nombre, 'pin', pin_hash is not null, 'activo', activo) order by lote)
+    'lotes', coalesce((select jsonb_agg(jsonb_build_object('lote', lote, 'nombre', nombre, 'pin', pin_hash is not null, 'activo', activo,
+                         'cel', case when u.es_admin or u.soporte then celular end) order by lote)
                        from rehue_usuarios where lote is not null), '[]'),
     'adminPin', exists (select 1 from rehue_usuarios where es_admin and pin_hash is not null),
     'props', coalesce((select jsonb_agg(jsonb_build_object(
@@ -348,7 +350,9 @@ begin
         admin_nombre = left(coalesce(nullif(btrim(d ->> 'admin'), ''), admin_nombre), 60),
         alias = left(coalesce(d ->> 'alias', alias), 80), lotes = n where id = 1;
     elsif p_tipo = 'lote' then
-      update rehue_usuarios set nombre = left(coalesce(d ->> 'nombre', ''), 60) where lote = (d ->> 'lote')::int;
+      update rehue_usuarios set nombre = left(coalesce(d ->> 'nombre', ''), 60),
+        celular = case when d ? 'celular' then nullif(left(regexp_replace(coalesce(d ->> 'celular', ''), '[^0-9]', '', 'g'), 20), '') else celular end
+       where lote = (d ->> 'lote')::int;
       if not found then raise exception 'Ese lote no existe'; end if;
       insert into rehue_log (quien, texto) values (quien, 'Editó el dueño del lote ' || (d ->> 'lote'));
     elsif p_tipo = 'lote_activo' then

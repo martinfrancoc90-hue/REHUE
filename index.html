@@ -115,6 +115,7 @@ textarea{min-height:80px;resize:vertical}
 .menu button:first-child{border-top:0}
 pre{white-space:pre-wrap;font-family:var(--body);margin:0;font-size:14px}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px)}to{transform:none}}}
+a.btn{text-decoration:none;text-align:center;display:block}
 .lnk{border:0;background:none;padding:0;color:var(--brand);font-weight:600;text-decoration:underline;font-size:13px}
 .auth{flex:1;overflow-y:auto;padding:28px 20px;display:flex;flex-direction:column;gap:14px}
 .auth h2{font-size:26px}
@@ -180,7 +181,9 @@ const isoTxt=i=>i?i.slice(8,10)+'/'+i.slice(5,7)+'/'+i.slice(2,4):'';
 const isoMas=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const admin=()=>S.rol==='admin', soporte=()=>S.rol==='soporte';
 const ap=l=>AP[l-1]||'';
-let INACT=[];
+let INACT=[], CEL={};
+const celDe=l=>MODEL?CEL[l]||'':((D.lotes||[]).find(x=>x.lote==l)||{}).cel||'';
+const waUrl=(l,txt)=>{let n=String(celDe(l)).replace(/\D/g,'');if(n&&!n.startsWith('54'))n='549'+n.replace(/^0/,'');return 'https://wa.me/'+n+'?text='+encodeURIComponent(txt)};
 const esAct=l=>!INACT.includes(l);
 const NA=()=>{let n=0;for(let l=1;l<=N;l++)if(esAct(l))n++;return n||1};
 const lotesDe=c=>c.lotes||Array.from({length:N},(_,i)=>i+1).filter(esAct);
@@ -252,7 +255,7 @@ const L={
   leer(){D.avisos.forEach(x=>{if(!x.leidos.includes(YO))x.leidos.push(YO)})},
   cfg(d){if(d.alias!==CFG.alias)log('Cambió el alias de pago de "'+CFG.alias+'" a "'+d.alias+'"');const n=Math.min(60,Math.max(2,+d.lotes||N));if(n!==N)log('Cambió la cantidad de lotes de '+N+' a '+n);if(d.nombre!==CFG.nombre||d.admin!==CFG.admin)log('Editó los datos del complejo');Object.assign(CFG,{nombre:d.nombre,admin:d.admin,alias:d.alias});N=n},
   lote_activo(d){if(d.activo)INACT=INACT.filter(x=>x!==+d.lote);else INACT.push(+d.lote);log(d.activo?'Activó el lote '+d.lote:'Marcó el lote '+d.lote+' como sin vender')},
-  lote(d){AP[d.lote-1]=d.nombre;log('Editó el dueño del lote '+d.lote)},
+  lote(d){AP[d.lote-1]=d.nombre;CEL[d.lote]=String(d.celular||'').replace(/\D/g,'');log('Editó el dueño del lote '+d.lote)},
   pin(d){log(d.lote==0?'Restableció la clave del administrador':'Generó un PIN nuevo para el lote '+d.lote);return {pin:d.lote==0?Math.random().toString(36).slice(2,12):String(1000+Math.floor(Math.random()*9000))}},
   abrir_votacion(d){const p=P(d.prop);p.estado='votacion';p.abierta=true;p.cierra=isoTxt(isoMas(+d.dias||7));log('Abrió la votación de "'+p.titulo+'" por '+(+d.dias||7)+' días')},
   cerrar_votacion(d){const p=P(d.prop),c=conteo(p),ok=c.si>c.no;p.estado=ok?'aprobada':'descartada';p.abierta=false;p.cierra=hoyTxt();p.com.push({q:0,t:`Votación cerrada: ${c.si} a favor, ${c.no} en contra. ${ok?'Aprobada.':'No se aprueba.'}`,f:hoyTxt()});log(`Cerró la votación de "${p.titulo}" (${c.si} a ${c.no})`)},
@@ -434,11 +437,11 @@ function sheet(){
   if(t==='abrir') h=`<h2>Abrir votación</h2><form data-form="abrir_votacion" data-a="${a}"><label>¿Cuántos días dura?<input id="f-c" type="number" min="1" max="60" required value="7"></label><button class="btn">Abrir votación</button><p class="muted small">Vota un lote, un voto. Podés cerrarla antes si ya votaron todos.</p></form>`;
   if(t==='cajaNueva'){const p=P(a);h=`<h2>Crear caja</h2><form data-form="crear_caja" data-a="${a}"><label>Monto total a recaudar<input id="f-c" type="number" min="1" required inputmode="numeric" value="${Math.round(p.costo)||''}"></label><label>Fecha límite para aportar<input id="f-v" type="date" required value="${isoMas(30)}"></label><button class="btn">Crear caja</button><p class="muted small">Se divide en partes iguales entre los ${NA()} lotes activos.</p></form>`}
   if(t==='ajustes') h=`<h2>Datos del complejo</h2><form data-form="cfg"><label>Nombre del complejo<input id="f-t" required maxlength="80" value="${esc(CFG.nombre)}"></label><label>Nombre del administrador<input id="f-d" required maxlength="60" value="${esc(CFG.admin)}"></label><label>Alias para transferir<input id="f-p" maxlength="80" value="${esc(CFG.alias)}"></label><label>Número del último lote (cuenta también los sin vender)<input id="f-c" type="number" min="2" max="60" required value="${N}"></label><button class="btn">Guardar</button><p class="muted small">Los cambios de alias y de cantidad de lotes quedan en el registro de actividad.</p></form>`;
-  if(t==='lote') h=`<h2>Lote ${a}</h2><form data-form="lote" data-a="${a}"><label>Dueño o familia<input id="f-t" required maxlength="60" value="${esc(AP[a-1]||'')}"></label><button class="btn">Guardar</button></form><button class="btn danger" data-act="activar" data-a="${a}:0">Marcar como sin vender</button><p class="muted small">Un lote sin vender no paga, no vota y pierde su PIN. Se puede volver a activar cuando se venda.</p>`;
+  if(t==='lote') h=`<h2>Lote ${a}</h2><form data-form="lote" data-a="${a}"><label>Dueño o familia<input id="f-t" required maxlength="60" value="${esc(AP[a-1]||'')}"></label><label>Celular para WhatsApp (opcional)<input id="f-p" type="tel" inputmode="numeric" maxlength="20" placeholder="Ej.: 2604123456" value="${esc(celDe(a))}"></label><p class="muted small">Con característica, sin 0 ni 15. Solo lo ven el administrador y el soporte, para mandar el PIN.</p><button class="btn">Guardar</button></form><button class="btn danger" data-act="activar" data-a="${a}:0">Marcar como sin vender</button><p class="muted small">Un lote sin vender no paga, no vota y pierde su PIN. Se puede volver a activar cuando se venda.</p>`;
   if(t==='aviso') h=`<h2>Publicar comunicado</h2><form data-form="aviso"><label>Título<input id="f-t" required maxlength="120"></label><label>Mensaje<textarea id="f-d" required maxlength="4000"></textarea></label><button class="btn">Publicar para los ${NA()} lotes</button></form>`;
   if(t==='reclamo') h=`<h2>Nuevo reclamo</h2><form data-form="reclamo"><label>¿Qué pasa?<input id="f-t" required maxlength="120" placeholder="Ej.: Luminaria quemada"></label><label>Detalle<textarea id="f-d" maxlength="2000"></textarea></label><label>Foto<input id="f-f" type="file" accept="image/*"></label><button class="btn">Enviar al administrador</button></form>`;
   if(t==='mipin') h=`<h2>Cambiar mi ${admin()?'clave':'PIN'}</h2><form data-form="cambiar_pin"><label>${admin()?'Clave actual':'PIN actual'}<input id="f-t" type="password" required autocomplete="current-password"></label><label>${admin()?'Clave nueva (8 caracteres o más)':'PIN nuevo (4 a 8 números)'}<input id="f-d" type="password" required ${admin()?'minlength="8"':'inputmode="numeric" pattern="[0-9]{4,8}"'} autocomplete="new-password"></label><button class="btn">Cambiar</button></form>`;
-  if(t==='pinok'){const x=S.pin;cerrar='Listo';h=`<h2>${x.lote==0?'Clave nueva del administrador':'PIN nuevo del lote '+x.lote}</h2><div class="card"><div class="pinbig">${esc(x.pin)}</div><p class="muted small">Anotalo o copiá el mensaje ahora: no se vuelve a mostrar.</p></div><button class="btn" data-act="copiarPin">Copiar mensaje para WhatsApp</button>`}
+  if(t==='pinok'){const x=S.pin;cerrar='Listo';h=`<h2>${x.lote==0?'Clave nueva del administrador':'PIN nuevo del lote '+x.lote}</h2><div class="card"><div class="pinbig">${esc(x.pin)}</div><p class="muted small">Anotalo o copiá el mensaje ahora: no se vuelve a mostrar.</p></div><a class="btn" href="${esc(waUrl(x.lote,msgPin(x)))}" target="_blank" rel="noopener">Enviar por WhatsApp${x.lote!=0&&celDe(x.lote)?'':' (elegís el contacto)'}</a><button class="btn sec" data-act="copiarPin">Copiar mensaje</button>${x.lote!=0&&!celDe(x.lote)?'<p class="muted small">Si cargás el celular del lote en Editar, el chat se abre directo con el dueño.</p>':''}`}
   if(t==='ver'){const x=S.arch;cerrar='Cerrar';h=`<h2>${esc(x.nombre||'Archivo')}</h2>${x.mime.startsWith('image/')?`<img src="${x.url}" alt="Archivo adjunto">`:`<a class="btn" href="${x.url}" target="_blank" rel="noopener" download="${esc(x.nombre)}">Abrir el archivo</a>`}`}
   return `<div class="sheetbg" data-act="cerrar"><div class="sheet" role="dialog" aria-modal="true">${h}<button class="btn sec" data-act="cerrar" data-force="1">${cerrar}</button></div></div>`;
 }
@@ -525,7 +528,7 @@ document.addEventListener('submit',async e=>{
     if(k==='abrir_votacion'){d={prop:+a,dias:+val('f-c')};msg='Votación abierta'}
     if(k==='crear_caja'){d={prop:+a,total:+val('f-c'),vence:val('f-v')};msg='Caja creada'}
     if(k==='cfg'){d={nombre:val('f-t'),admin:val('f-d'),alias:val('f-p'),lotes:+val('f-c')};msg='Datos guardados'}
-    if(k==='lote'){d={lote:+a,nombre:val('f-t')};msg='Lote actualizado'}
+    if(k==='lote'){d={lote:+a,nombre:val('f-t'),celular:val('f-p')};msg='Lote actualizado'}
     if(k==='aviso'){d={titulo:val('f-t'),cuerpo:val('f-d')};msg='Comunicado publicado'}
     if(k==='reclamo'){d={titulo:val('f-t'),detalle:val('f-d')};msg='Reclamo enviado'}
     if(k==='cambiar_pin'){d={actual:val('f-t'),pin:val('f-d')};msg='Listo, ya quedó cambiado'}
