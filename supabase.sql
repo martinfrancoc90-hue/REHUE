@@ -19,6 +19,7 @@ create table rehue_usuarios (
   nombre text not null default '',
   es_admin boolean not null default false,
   soporte boolean not null default false,
+  activo boolean not null default true,   -- false = lote sin vender: no paga ni vota
   pin_hash text,
   intentos int not null default 0,
   bloqueado_hasta timestamptz
@@ -56,6 +57,7 @@ create table rehue_vol (tarea int not null references rehue_tareas(id), lote int
 create table rehue_cajas (
   id serial primary key, nombre text not null, cuota numeric not null, meta numeric not null,
   prop int references rehue_props(id), vence date, cerrada boolean not null default false,
+  lotes int[],                           -- lotes que participan (los activos al crearla)
   creado timestamptz not null default now()
 );
 create table rehue_pagos (
@@ -143,7 +145,7 @@ begin
   return jsonb_build_object(
     'cfg', jsonb_build_object('nombre', c.nombre, 'admin', c.admin_nombre, 'alias', c.alias, 'lotes', c.lotes),
     'yo', jsonb_build_object('lote', u.lote, 'admin', u.es_admin, 'soporte', u.soporte, 'nombre', u.nombre),
-    'lotes', coalesce((select jsonb_agg(jsonb_build_object('lote', lote, 'nombre', nombre, 'pin', pin_hash is not null) order by lote)
+    'lotes', coalesce((select jsonb_agg(jsonb_build_object('lote', lote, 'nombre', nombre, 'pin', pin_hash is not null, 'activo', activo) order by lote)
                        from rehue_usuarios where lote is not null), '[]'),
     'adminPin', exists (select 1 from rehue_usuarios where es_admin and pin_hash is not null),
     'props', coalesce((select jsonb_agg(jsonb_build_object(
@@ -160,7 +162,7 @@ begin
                             from rehue_tareas t where t.prop = p.id), '[]')
       ) order by p.id desc) from rehue_props p left join rehue_usuarios us on us.id = p.autor), '[]'),
     'cajas', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'nombre', nombre, 'cuota', cuota, 'meta', meta, 'prop', prop,
-                         'vence', to_char(vence, 'DD/MM/YY'), 'cerrada', cerrada) order by id desc) from rehue_cajas), '[]'),
+                         'vence', to_char(vence, 'DD/MM/YY'), 'cerrada', cerrada, 'lotes', to_jsonb(lotes)) order by id desc) from rehue_cajas), '[]'),
     'pagos', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'caja', g.caja, 'lote', g.lote, 'monto', g.monto, 'estado', g.estado,
                          'fecha', _rehue_f(g.creado), 'arch', g.archivo, 'comp', a.nombre) order by g.id)
                        from rehue_pagos g left join rehue_archivos a on a.id = g.archivo), '[]'),
@@ -249,9 +251,10 @@ declare
   c rehue_cfg; pr rehue_props; cj rehue_cajas; pg rehue_pagos; ga rehue_gastos; ob rehue_usuarios;
   d jsonb := coalesce(p_d, '{}'::jsonb);
   gestor boolean; quien text; hoy date := _rehue_hoy();
-  n int; si int; no int; tot numeric; cuo numeric; txt text; v_pin text; ar int;
+  n int; si int; no int; tot numeric; cuo numeric; txt text; v_pin text; ar int; act int;
 begin
   select * into c from rehue_cfg;
+  select count(*) into act from rehue_usuarios where lote is not null and activo;
   gestor := u.es_admin or u.soporte;
   quien := case when u.es_admin then c.admin_nombre || ' (administrador)' else 'Soporte técnico (lote ' || u.lote || ')' end;
 
@@ -293,6 +296,7 @@ begin
     if u.lote is null then raise exception 'Solo pagan los lotes'; end if;
     select * into cj from rehue_cajas where id = (d ->> 'caja')::int;
     if cj.id is null or cj.cerrada then raise exception 'Esa caja está cerrada'; end if;
+    if cj.lotes is not null and not (u.lote = any (cj.lotes)) then raise exception 'Tu lote no participa de esta caja'; end if;
     if exists (select 1 from rehue_pagos where caja = cj.id and lote = u.lote and estado <> 'rechazado') then
       raise exception 'Ya avisaste este pago'; end if;
     ar := _rehue_arch(u, d);
@@ -316,7 +320,7 @@ begin
     delete from rehue_sesiones where usuario = u.id and token <> p_token;
 
   -- ----- administrador o soporte -----
-  elsif p_tipo in ('cfg', 'lote', 'pin') then
+  elsif p_tipo in ('cfg', 'lote', 'lote_activo', 'pin') then
     if not gestor then raise exception 'No tenés permiso para esto'; end if;
     if p_tipo = 'cfg' then
       n := coalesce((d ->> 'lotes')::int, c.lotes);
@@ -347,6 +351,19 @@ begin
       update rehue_usuarios set nombre = left(coalesce(d ->> 'nombre', ''), 60) where lote = (d ->> 'lote')::int;
       if not found then raise exception 'Ese lote no existe'; end if;
       insert into rehue_log (quien, texto) values (quien, 'Editó el dueño del lote ' || (d ->> 'lote'));
+    elsif p_tipo = 'lote_activo' then
+      select * into ob from rehue_usuarios where lote = (d ->> 'lote')::int;
+      if ob.id is null then raise exception 'Ese lote no existe'; end if;
+      if coalesce((d ->> 'activo')::boolean, true) then
+        update rehue_usuarios set activo = true where id = ob.id;
+        insert into rehue_log (quien, texto) values (quien, 'Activó el lote ' || ob.lote);
+      else
+        if ob.soporte then raise exception 'Ese lote es el del soporte técnico'; end if;
+        if act <= 1 then raise exception 'Tiene que quedar al menos un lote activo'; end if;
+        update rehue_usuarios set activo = false, pin_hash = null where id = ob.id;
+        delete from rehue_sesiones where usuario = ob.id;
+        insert into rehue_log (quien, texto) values (quien, 'Marcó el lote ' || ob.lote || ' como sin vender');
+      end if;
     else
       n := (d ->> 'lote')::int;
       if n = 0 then
@@ -356,6 +373,7 @@ begin
         txt := 'Restableció la clave del administrador';
       else
         select * into ob from rehue_usuarios where lote = n;
+        if ob.id is not null and not ob.activo then raise exception 'Ese lote está marcado como sin vender. Activalo primero.'; end if;
         v_pin := lpad((floor(random() * 10000))::int::text, 4, '0');
         txt := 'Generó un PIN nuevo para el lote ' || n;
       end if;
@@ -391,11 +409,12 @@ begin
       if pr.estado <> 'aprobada' then raise exception 'La propuesta tiene que estar aprobada'; end if;
       tot := coalesce(nullif((d ->> 'total')::numeric, 0), pr.costo);
       if tot <= 0 then raise exception 'Falta el monto total a recaudar'; end if;
-      cuo := ceil(tot / c.lotes);
-      insert into rehue_cajas (nombre, cuota, meta, prop, vence)
-      values (pr.titulo, cuo, cuo * c.lotes, pr.id, coalesce(nullif(d ->> 'vence', '')::date, hoy + 30));
+      cuo := ceil(tot / act);
+      insert into rehue_cajas (nombre, cuota, meta, prop, vence, lotes)
+      values (pr.titulo, cuo, cuo * act, pr.id, coalesce(nullif(d ->> 'vence', '')::date, hoy + 30),
+              array(select lote from rehue_usuarios where lote is not null and activo order by lote));
       update rehue_props set estado = 'recaudacion', costo = tot where id = pr.id;
-      insert into rehue_log (quien, texto) values (quien, 'Creó la caja de "' || pr.titulo || '": $ ' || cuo || ' por lote');
+      insert into rehue_log (quien, texto) values (quien, 'Creó la caja de "' || pr.titulo || '": $ ' || cuo || ' por lote, ' || act || ' lotes');
 
     elsif p_tipo = 'a_obra' then
       if pr.estado <> 'recaudacion' then raise exception 'Estado inválido'; end if;

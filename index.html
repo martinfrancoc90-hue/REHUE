@@ -180,6 +180,10 @@ const isoTxt=i=>i?i.slice(8,10)+'/'+i.slice(5,7)+'/'+i.slice(2,4):'';
 const isoMas=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const admin=()=>S.rol==='admin', soporte=()=>S.rol==='soporte';
 const ap=l=>AP[l-1]||'';
+let INACT=[];
+const esAct=l=>!INACT.includes(l);
+const NA=()=>{let n=0;for(let l=1;l<=N;l++)if(esAct(l))n++;return n||1};
+const lotesDe=c=>c.lotes||Array.from({length:N},(_,i)=>i+1).filter(esAct);
 const quien=q=>q===0?CFG.admin+' (administrador)':q==='S'?'Soporte técnico (lote '+YO+')':'Lote '+q+(ap(q)?' · '+ap(q):'');
 const yo=()=>admin()?0:YO;
 const sum=a=>a.reduce((t,x)=>t+(+x.monto),0);
@@ -188,7 +192,7 @@ const egresos=c=>sum(D.gastos.filter(g=>g.caja===c&&!g.anulado));
 const saldo=c=>ingresos(c)-egresos(c);
 const saldoTotal=()=>D.cajas.reduce((t,c)=>t+saldo(c.id),0);
 function estLote(c,l){const p=D.pagos.find(p=>p.caja===c&&p.lote===l&&p.estado!=='rechazado');return !p?'debe':p.estado==='confirmado'?'ok':'ver'}
-const deudas=l=>D.cajas.filter(c=>!c.cerrada&&estLote(c.id,l)==='debe');
+const deudas=l=>D.cajas.filter(c=>!c.cerrada&&lotesDe(c).includes(l)&&estLote(c.id,l)==='debe');
 const porVerificar=()=>D.pagos.filter(p=>p.estado==='verificar');
 function conteo(p){const v=Object.values(p.votos);return {si:v.filter(x=>x==='si').length,no:v.filter(x=>x==='no').length,tot:v.length}}
 const pill=e=>`<span class="pill ${EST[e][1]}">${EST[e][0]}</span>`;
@@ -205,7 +209,7 @@ async function rpc(fn,args){
   return j;
 }
 function aplicar(st){
-  D=st;N=st.cfg.lotes;Object.assign(CFG,st.cfg);YO=st.yo.lote;AP=[];st.lotes.forEach(l=>AP[l.lote-1]=l.nombre);
+  D=st;N=st.cfg.lotes;Object.assign(CFG,st.cfg);YO=st.yo.lote;AP=[];st.lotes.forEach(l=>AP[l.lote-1]=l.nombre);INACT=st.lotes.filter(l=>l.activo===false).map(l=>l.lote);
   S.rol=st.yo.admin?'admin':st.yo.soporte?'soporte':'vecino';S.pant='app';
 }
 function guardarToken(t){TOKEN=t;try{t?localStorage.setItem('rehue_token',t):localStorage.removeItem('rehue_token')}catch(e){}}
@@ -247,11 +251,12 @@ const L={
   reclamo(d){D.reclamos.unshift({id:uid++,t:d.titulo,d:d.detalle,q:yo(),f:hoyTxt(),estado:'Abierto'})},
   leer(){D.avisos.forEach(x=>{if(!x.leidos.includes(YO))x.leidos.push(YO)})},
   cfg(d){if(d.alias!==CFG.alias)log('Cambió el alias de pago de "'+CFG.alias+'" a "'+d.alias+'"');const n=Math.min(60,Math.max(2,+d.lotes||N));if(n!==N)log('Cambió la cantidad de lotes de '+N+' a '+n);if(d.nombre!==CFG.nombre||d.admin!==CFG.admin)log('Editó los datos del complejo');Object.assign(CFG,{nombre:d.nombre,admin:d.admin,alias:d.alias});N=n},
+  lote_activo(d){if(d.activo)INACT=INACT.filter(x=>x!==+d.lote);else INACT.push(+d.lote);log(d.activo?'Activó el lote '+d.lote:'Marcó el lote '+d.lote+' como sin vender')},
   lote(d){AP[d.lote-1]=d.nombre;log('Editó el dueño del lote '+d.lote)},
   pin(d){log(d.lote==0?'Restableció la clave del administrador':'Generó un PIN nuevo para el lote '+d.lote);return {pin:d.lote==0?Math.random().toString(36).slice(2,12):String(1000+Math.floor(Math.random()*9000))}},
   abrir_votacion(d){const p=P(d.prop);p.estado='votacion';p.abierta=true;p.cierra=isoTxt(isoMas(+d.dias||7));log('Abrió la votación de "'+p.titulo+'" por '+(+d.dias||7)+' días')},
   cerrar_votacion(d){const p=P(d.prop),c=conteo(p),ok=c.si>c.no;p.estado=ok?'aprobada':'descartada';p.abierta=false;p.cierra=hoyTxt();p.com.push({q:0,t:`Votación cerrada: ${c.si} a favor, ${c.no} en contra. ${ok?'Aprobada.':'No se aprueba.'}`,f:hoyTxt()});log(`Cerró la votación de "${p.titulo}" (${c.si} a ${c.no})`)},
-  crear_caja(d){const p=P(d.prop),tot=+d.total||p.costo,cu=Math.ceil(tot/N);D.cajas.unshift({id:uid++,nombre:p.titulo,cuota:cu,meta:cu*N,prop:p.id,vence:isoTxt(d.vence)||isoTxt(isoMas(30))});p.estado='recaudacion';p.costo=tot;log('Creó la caja de "'+p.titulo+'": '+pesos(cu)+' por lote')},
+  crear_caja(d){const p=P(d.prop),tot=+d.total||p.costo,cu=Math.ceil(tot/NA());D.cajas.unshift({id:uid++,nombre:p.titulo,cuota:cu,meta:cu*NA(),lotes:lotesDe({}),prop:p.id,vence:isoTxt(d.vence)||isoTxt(isoMas(30))});p.estado='recaudacion';p.costo=tot;log('Creó la caja de "'+p.titulo+'": '+pesos(cu)+' por lote')},
   a_obra(d){P(d.prop).estado='obra';log('Pasó a obra "'+P(d.prop).titulo+'"')},
   terminar(d){const p=P(d.prop);p.estado='terminada';const c=D.cajas.find(c=>c.prop===p.id);if(c)c.cerrada=true;log('Marcó como terminada "'+p.titulo+'" y cerró su caja')},
   descartar(d){P(d.prop).estado='descartada';log('Descartó la propuesta "'+P(d.prop).titulo+'"')},
@@ -272,7 +277,7 @@ function vInicio(){
     <div class="card"><div class="row"><span class="muted small">Saldo total en cajas</span><span class="num big money">${pesos(saldoTotal())}</span></div></div>
     <button class="card" data-act="tab" data-a="caja"><div class="row"><span class="title">Pagos por verificar</span><span class="pill ${pv.length?'p-warn':'p-ok'}">${pv.length}</span></div><p class="muted small">${pv.length?'Vecinos que avisaron una transferencia. Revisá el comprobante y confirmá.':'Todo al día.'}</p></button>
     <button class="card" data-act="go" data-a="reclamos"><div class="row"><span class="title">Reclamos sin resolver</span><span class="pill ${ab.length?'p-warn':'p-ok'}">${ab.length}</span></div></button>
-    ${vt.map(p=>{const c=conteo(p);return `<button class="card" data-act="go" data-a="prop:${p.id}"><div class="row"><span class="title">${esc(p.titulo)}</span>${pill(p.estado)}</div><p class="muted small">Votaron ${c.tot} de ${N} lotes. Cierra el ${p.cierra}.</p></button>`}).join('')}`;
+    ${vt.map(p=>{const c=conteo(p);return `<button class="card" data-act="go" data-a="prop:${p.id}"><div class="row"><span class="title">${esc(p.titulo)}</span>${pill(p.estado)}</div><p class="muted small">Votaron ${c.tot} de ${NA()} lotes. Cierra el ${p.cierra}.</p></button>`}).join('')}`;
   }
   const de=deudas(YO), vt=D.props.filter(p=>p.estado==='votacion'&&p.abierta!==false&&!p.votos[YO]), av=D.avisos[0];
   const tar=D.props.flatMap(p=>p.tareas.filter(t=>t.q.includes(YO)&&!['terminada','descartada'].includes(p.estado)).map(t=>({p,t})));
@@ -303,12 +308,12 @@ function vProp(id){
   const tabs=[['resumen','Resumen'],['discusion','Discusión ('+p.com.length+')'],['pres','Presupuestos ('+p.pres.length+')'],['vol','Voluntarios']];
   let b='';
   if(S.ptab==='resumen'){
-    b=`<div class="card"><p>${esc(p.desc)}</p>${p.arch&&!MODEL?`<button class="lnk" data-act="ver" data-a="${p.arch}">Ver foto adjunta</button>`:''}<div class="row small"><span class="muted">Propuesta por ${esc(quien(p.autor))}, ${p.fecha}</span></div><div class="row"><span class="muted small">Costo estimado</span><span class="num money">${pesos(p.costo)}</span></div><div class="row"><span class="muted small">Por lote (${N} lotes, partes iguales)</span><span class="num">${pesos(Math.ceil(p.costo/N))}</span></div></div>`;
+    b=`<div class="card"><p>${esc(p.desc)}</p>${p.arch&&!MODEL?`<button class="lnk" data-act="ver" data-a="${p.arch}">Ver foto adjunta</button>`:''}<div class="row small"><span class="muted">Propuesta por ${esc(quien(p.autor))}, ${p.fecha}</span></div><div class="row"><span class="muted small">Costo estimado</span><span class="num money">${pesos(p.costo)}</span></div><div class="row"><span class="muted small">Por lote (${NA()} lotes activos, partes iguales)</span><span class="num">${pesos(Math.ceil(p.costo/NA()))}</span></div></div>`;
     if(p.estado==='votacion'||c.tot){
       const mi=p.votos[YO], ab=p.estado==='votacion'&&p.abierta!==false;
       b+=`<div class="card"><div class="row"><span class="title">Votación</span><span class="muted small">${ab?'Cierra el '+p.cierra:p.estado==='votacion'?'Plazo vencido el '+p.cierra:'Cerrada el '+p.cierra}</span></div>
-      <div class="bar"><i style="width:${c.si/N*100}%"></i><i class="n" style="width:${c.no/N*100}%"></i></div>
-      <div class="legend"><span><b>${c.si}</b> a favor</span><span><b>${c.no}</b> en contra</span><span><b>${N-c.tot}</b> sin votar</span></div>
+      <div class="bar"><i style="width:${c.si/NA()*100}%"></i><i class="n" style="width:${c.no/NA()*100}%"></i></div>
+      <div class="legend"><span><b>${c.si}</b> a favor</span><span><b>${c.no}</b> en contra</span><span><b>${Math.max(NA()-c.tot,0)}</b> sin votar</span></div>
       ${ab&&!admin()&&YO?`<div class="votes">${[['si','A favor'],['no','En contra']].map(v=>`<button aria-pressed="${mi===v[0]}" data-act="votar" data-a="${id}:${v[0]}">${v[1]}</button>`).join('')}</div><p class="muted small">Un voto por lote. Podés cambiarlo hasta el cierre.</p>`:''}
       ${p.estado==='votacion'&&!ab?'<p class="muted small">Ya no se puede votar. Falta que el administrador cierre la votación.</p>':''}
       <p class="muted small">Se aprueba con mayoría de los lotes que votan. El lote que no vota no cuenta. Si hay empate, no se aprueba.</p></div>`;
@@ -342,8 +347,8 @@ function movs(caja){
 function movRow(x,conCaja){const cj=D.cajas.find(c=>c.id===x.c);return `<div><span class="${x.g&&x.g.anulado?'void':''}">${esc(x.d)}<br><span class="muted small">${x.f}${conCaja&&cj?' · '+esc(cj.nombre):''} · ${adj(x,'Ver comprobante')||'sin comprobante'}</span>${x.g&&x.g.anulado?'<br><span class="small p-bad">Anulado: '+esc(x.g.motivo)+'</span>':''}</span><span class="amt ${x.k} ${x.g&&x.g.anulado?'void':''}">${x.k==='in'?'+':'−'} ${pesos(x.m)}</span></div>`}
 function rendicion(){
   let t='RENDICIÓN AL '+hoyTxt()+'\n'+CFG.nombre+'\n';
-  D.cajas.forEach(c=>{const ok=[],ver=[],deb=[];for(let l=1;l<=N;l++)({ok,ver,debe:deb})[estLote(c.id,l)].push(l);
-    t+=`\n${c.nombre}${c.cerrada?' (cerrada)':''}\n  Aportaron ${ok.length} de ${N} lotes: ${pesos(ingresos(c.id))}\n`;
+  D.cajas.forEach(c=>{const ok=[],ver=[],deb=[];lotesDe(c).forEach(l=>({ok,ver,debe:deb})[estLote(c.id,l)].push(l));
+    t+=`\n${c.nombre}${c.cerrada?' (cerrada)':''}\n  Aportaron ${ok.length} de ${lotesDe(c).length} lotes: ${pesos(ingresos(c.id))}\n`;
     D.gastos.filter(g=>g.caja===c.id&&!g.anulado).forEach(g=>{t+=`  Gasto ${g.fecha}: ${g.concepto}, ${pesos(g.monto)}\n`});
     t+=`  Saldo: ${pesos(saldo(c.id))}\n`;
     if(!c.cerrada){if(ver.length)t+=`  Por verificar: lotes ${ver.join(', ')}\n`;t+=`  Faltan aportar: ${deb.length?'lotes '+deb.join(', '):'nadie'}\n`}});
@@ -368,21 +373,21 @@ function vCaja(){
 }
 function vCajaDet(id){
   const c=D.cajas.find(x=>x.id===id);if(!c){S.view=null;return vCaja()}
-  const ing=ingresos(id), mi=YO?estLote(id,YO):'';
-  let g='';for(let l=1;l<=N;l++){const e=estLote(id,l);g+=`<div class="lot ${e==='debe'?'':e} ${l===YO&&!admin()?'yo':''}" title="${esc(quien(l))}">${l}</div>`}
+  const ing=ingresos(id), mi=YO&&lotesDe(c).includes(YO)?estLote(id,YO):'';
+  let g='';lotesDe(c).forEach(l=>{const e=estLote(id,l);g+=`<div class="lot ${e==='debe'?'':e} ${l===YO&&!admin()?'yo':''}" title="${esc(quien(l))}">${l}</div>`});
   return `<button class="back" data-act="tab" data-a="caja">‹ Caja</button><h2>${esc(c.nombre)}</h2>
   <div class="card"><div class="row"><span class="muted small">Recaudado</span><span class="num big money">${pesos(ing)}</span></div><div class="bar"><i style="width:${ing/c.meta*100}%"></i></div>
   <div class="row small"><span class="muted">Meta ${pesos(c.meta)} · ${pesos(c.cuota)} por lote</span><span>${c.vence?'Vence '+c.vence:''}</span></div>
   <div class="row small"><span class="muted">Gastado ${pesos(egresos(id))}</span><span>Saldo <b class="amt">${pesos(saldo(id))}</b></span></div></div>
   <h3>Aportes por lote</h3><div class="card"><div class="lots">${g}</div><div class="legend"><span><b class="p-ok">■</b> Pagó</span><span><b class="p-warn">▢</b> Avisó, falta verificar</span><span>▢ Falta</span></div></div>
-  ${!admin()&&YO&&!c.cerrada?(mi==='debe'?`<button class="btn full" data-act="sheet" data-a="pagar:${id}">Ya transferí ${pesos(c.cuota)}</button>`:`<div class="card"><span class="pill ${mi==='ok'?'p-ok':'p-warn'}">${mi==='ok'?'Tu aporte está confirmado':'Avisaste tu pago, falta que lo confirmen'}</span></div>`):''}
+  ${!admin()&&mi&&!c.cerrada?(mi==='debe'?`<button class="btn full" data-act="sheet" data-a="pagar:${id}">Ya transferí ${pesos(c.cuota)}</button>`:`<div class="card"><span class="pill ${mi==='ok'?'p-ok':'p-warn'}">${mi==='ok'?'Tu aporte está confirmado':'Avisaste tu pago, falta que lo confirmen'}</span></div>`):''}
   ${admin()&&!c.cerrada?`<button class="btn full" data-act="sheet" data-a="gasto:${id}">Registrar un gasto</button>`:''}
   <h3>Movimientos</h3><div class="card"><div class="list">${movs(id).reverse().map(x=>movRow(x)+(admin()&&x.g&&!x.g.anulado?`<div><span></span><button class="btn danger sm" data-act="sheet" data-a="anular:${x.g.id}">Anular gasto</button></div>`:'')).join('')||'<div class="muted">Sin movimientos.</div>'}</div></div>`;
 }
 function vAvisos(){
   return `<div class="row"><h2>Comunicados</h2>${admin()?'<button class="btn sm" data-act="sheet" data-a="aviso">Publicar</button>':''}</div>
   <p class="muted small">Acá solo publica el administrador. Las opiniones van en la discusión de cada propuesta.</p>
-  ${D.avisos.map(a=>`<div class="card"><span class="title">${esc(a.t)}</span><p>${esc(a.c)}</p><div class="row small muted"><span>${a.f}</span><span>Leído por ${a.leidos.length} de ${N} lotes</span></div></div>`).join('')||'<p class="muted">Todavía no hay comunicados.</p>'}`;
+  ${D.avisos.map(a=>`<div class="card"><span class="title">${esc(a.t)}</span><p>${esc(a.c)}</p><div class="row small muted"><span>${a.f}</span><span>Leído por ${a.leidos.length} de ${NA()} lotes</span></div></div>`).join('')||'<p class="muted">Todavía no hay comunicados.</p>'}`;
 }
 function vMas(){
   return `<h2>Más</h2><div class="card menu">
@@ -397,18 +402,18 @@ function vCuenta(l){
   const tot=sum(D.pagos.filter(p=>p.lote===l&&p.estado==='confirmado')), deb=deudas(l).reduce((t,c)=>t+(+c.cuota),0);
   return `<button class="back" data-act="go" data-a="${admin()?'padron':''}">‹ Volver</button><h2>${esc(quien(l))}</h2>
   <div class="card"><div class="row"><span class="muted small">Aportado en total</span><span class="num money">${pesos(tot)}</span></div><div class="row"><span class="muted small">Pendiente</span><span class="num ${deb?'p-bad':''}">${pesos(deb)}</span></div></div>
-  <div class="card"><div class="list">${D.cajas.map(c=>{const e=estLote(c.id,l),p=D.pagos.find(p=>p.caja===c.id&&p.lote===l&&p.estado!=='rechazado');return `<div><span>${esc(c.nombre)}<br><span class="muted small">${p?'Pago del '+p.fecha:c.vence?'Vence el '+c.vence:''}</span></span><span style="text-align:right"><span class="amt">${pesos(c.cuota)}</span><br><span class="pill ${e==='ok'?'p-ok':e==='ver'?'p-warn':c.cerrada?'p-dis':'p-bad'}">${e==='ok'?'Pagado':e==='ver'?'Por verificar':c.cerrada?'No aportó':'Debe'}</span></span></div>`}).join('')||'<div class="muted">Todavía no hay cajas.</div>'}</div></div>`;
+  <div class="card"><div class="list">${D.cajas.filter(c=>lotesDe(c).includes(l)).map(c=>{const e=estLote(c.id,l),p=D.pagos.find(p=>p.caja===c.id&&p.lote===l&&p.estado!=='rechazado');return `<div><span>${esc(c.nombre)}<br><span class="muted small">${p?'Pago del '+p.fecha:c.vence?'Vence el '+c.vence:''}</span></span><span style="text-align:right"><span class="amt">${pesos(c.cuota)}</span><br><span class="pill ${e==='ok'?'p-ok':e==='ver'?'p-warn':c.cerrada?'p-dis':'p-bad'}">${e==='ok'?'Pagado':e==='ver'?'Por verificar':c.cerrada?'No aportó':'Debe'}</span></span></div>`}).join('')||'<div class="muted">Todavía no hay cajas.</div>'}</div></div>`;
 }
 function vPadron(){
-  return `<button class="back" data-act="go" data-a="">‹ Más</button><h2>Padrón de lotes</h2><div class="card"><div class="list">${Array.from({length:N},(_,i)=>{const d=deudas(i+1).length;return `<div><span><b>Lote ${i+1}</b>${AP[i]?' · '+esc(AP[i]):''}</span><span class="wrap"><span class="pill ${d?'p-bad':'p-ok'}">${d?'Debe '+d:'Al día'}</span>${admin()?`<button class="btn sec sm" data-act="go" data-a="cuenta:${i+1}">Ver</button>`:''}</span></div>`}).join('')}</div></div>`;
+  return `<button class="back" data-act="go" data-a="">‹ Más</button><h2>Padrón de lotes</h2><div class="card"><div class="list">${Array.from({length:N},(_,i)=>i).filter(i=>esAct(i+1)).map(i=>{const d=deudas(i+1).length;return `<div><span><b>Lote ${i+1}</b>${AP[i]?' · '+esc(AP[i]):''}</span><span class="wrap"><span class="pill ${d?'p-bad':'p-ok'}">${d?'Debe '+d:'Al día'}</span>${admin()?`<button class="btn sec sm" data-act="go" data-a="cuenta:${i+1}">Ver</button>`:''}</span></div>`}).join('')}</div></div>`;
 }
 function vLog(){
   return `<button class="back" data-act="go" data-a="">‹ Más</button><h2>Registro de actividad</h2><p class="muted small">Todo lo que hacen el administrador y el soporte queda anotado acá, a la vista de todos los lotes. No se puede editar ni borrar.</p>
   <div class="card"><div class="list">${D.log.map(x=>`<div><span><b class="small">${esc(x.qn||quien(x.q))}</b><br>${esc(x.t)}</span><span class="muted small" style="white-space:nowrap">${x.f}</span></div>`).join('')||'<div class="muted">Sin actividad.</div>'}</div></div>`;
 }
 function vLotes(){
-  let h='';for(let l=1;l<=N;l++){const tp=MODEL||(D.lotes.find(x=>x.lote===l)||{}).pin;h+=`<div><span><b>Lote ${l}</b> ${MODEL?'':`<span class="pill ${tp?'p-ok':'p-dis'}">${tp?'Con PIN':'Sin PIN'}</span>`}<br><span class="small ${AP[l-1]?'':'muted'}">${AP[l-1]?esc(AP[l-1]):'Sin dueño cargado'}</span></span><span class="wrap"><button class="btn sec sm" data-act="sheet" data-a="lote:${l}">Editar</button><button class="btn sec sm" data-act="hacer" data-a="pin:${l}">Nuevo PIN</button></span></div>`}
-  return `<button class="back" data-act="go" data-a="">‹ Más</button><h2>Lotes y PIN</h2><p class="muted small">Cada lote entra con su número y un PIN. Al generar uno nuevo, el anterior deja de servir y queda anotado en el registro.</p>
+  let h='';for(let l=1;l<=N;l++){if(!esAct(l)){h+=`<div><span class="muted"><b>Lote ${l}</b><br><span class="small">Sin vender</span></span><button class="btn sec sm" data-act="activar" data-a="${l}:1">Activar</button></div>`;continue}const tp=MODEL||(D.lotes.find(x=>x.lote===l)||{}).pin;h+=`<div><span><b>Lote ${l}</b> ${MODEL?'':`<span class="pill ${tp?'p-ok':'p-dis'}">${tp?'Con PIN':'Sin PIN'}</span>`}<br><span class="small ${AP[l-1]?'':'muted'}">${AP[l-1]?esc(AP[l-1]):'Sin dueño cargado'}</span></span><span class="wrap"><button class="btn sec sm" data-act="sheet" data-a="lote:${l}">Editar</button><button class="btn sec sm" data-act="hacer" data-a="pin:${l}">Nuevo PIN</button></span></div>`}
+  return `<button class="back" data-act="go" data-a="">‹ Más</button><h2>Lotes y PIN</h2><p class="muted small">Cada lote entra con su número y un PIN. Al generar uno nuevo, el anterior deja de servir y queda anotado en el registro. Los lotes sin vender no pagan ni votan: para marcar uno, tocá Editar.</p>
   ${soporte()?`<div class="card"><div class="row"><span><b>${esc(CFG.admin)}</b><br><span class="small muted">Cuenta del administrador</span></span><button class="btn sec sm" data-act="hacer" data-a="pin:0">Nueva clave</button></div></div>`:''}
   <div class="card"><div class="list">${h}</div></div>`;
 }
@@ -427,10 +432,10 @@ function sheet(){
   if(t==='anular') h=`<h2>Anular gasto</h2><form data-form="anular" data-a="${a}"><label>Motivo (lo ven todos los lotes)<input id="f-t" required maxlength="300"></label><button class="btn danger">Anular</button></form>`;
   if(t==='pres') h=`<h2>Agregar presupuesto</h2><form data-form="pres" data-a="${a}"><label>Proveedor<input id="f-t" required maxlength="120"></label><label>Monto<input id="f-c" type="number" min="1" required inputmode="numeric"></label><label>Plazo<input id="f-p" maxlength="60" placeholder="Ej.: 10 días"></label><label>Notas<input id="f-d" maxlength="300"></label><label>Archivo (foto o PDF)<input id="f-comp" type="file" accept="image/*,application/pdf"></label><button class="btn">Guardar</button></form>`;
   if(t==='abrir') h=`<h2>Abrir votación</h2><form data-form="abrir_votacion" data-a="${a}"><label>¿Cuántos días dura?<input id="f-c" type="number" min="1" max="60" required value="7"></label><button class="btn">Abrir votación</button><p class="muted small">Vota un lote, un voto. Podés cerrarla antes si ya votaron todos.</p></form>`;
-  if(t==='cajaNueva'){const p=P(a);h=`<h2>Crear caja</h2><form data-form="crear_caja" data-a="${a}"><label>Monto total a recaudar<input id="f-c" type="number" min="1" required inputmode="numeric" value="${Math.round(p.costo)||''}"></label><label>Fecha límite para aportar<input id="f-v" type="date" required value="${isoMas(30)}"></label><button class="btn">Crear caja</button><p class="muted small">Se divide en partes iguales entre los ${N} lotes.</p></form>`}
-  if(t==='ajustes') h=`<h2>Datos del complejo</h2><form data-form="cfg"><label>Nombre del complejo<input id="f-t" required maxlength="80" value="${esc(CFG.nombre)}"></label><label>Nombre del administrador<input id="f-d" required maxlength="60" value="${esc(CFG.admin)}"></label><label>Alias para transferir<input id="f-p" maxlength="80" value="${esc(CFG.alias)}"></label><label>Cantidad de lotes<input id="f-c" type="number" min="2" max="60" required value="${N}"></label><button class="btn">Guardar</button><p class="muted small">Los cambios de alias y de cantidad de lotes quedan en el registro de actividad.</p></form>`;
-  if(t==='lote') h=`<h2>Lote ${a}</h2><form data-form="lote" data-a="${a}"><label>Dueño o familia<input id="f-t" required maxlength="60" value="${esc(AP[a-1]||'')}"></label><button class="btn">Guardar</button></form>`;
-  if(t==='aviso') h=`<h2>Publicar comunicado</h2><form data-form="aviso"><label>Título<input id="f-t" required maxlength="120"></label><label>Mensaje<textarea id="f-d" required maxlength="4000"></textarea></label><button class="btn">Publicar para los ${N} lotes</button></form>`;
+  if(t==='cajaNueva'){const p=P(a);h=`<h2>Crear caja</h2><form data-form="crear_caja" data-a="${a}"><label>Monto total a recaudar<input id="f-c" type="number" min="1" required inputmode="numeric" value="${Math.round(p.costo)||''}"></label><label>Fecha límite para aportar<input id="f-v" type="date" required value="${isoMas(30)}"></label><button class="btn">Crear caja</button><p class="muted small">Se divide en partes iguales entre los ${NA()} lotes activos.</p></form>`}
+  if(t==='ajustes') h=`<h2>Datos del complejo</h2><form data-form="cfg"><label>Nombre del complejo<input id="f-t" required maxlength="80" value="${esc(CFG.nombre)}"></label><label>Nombre del administrador<input id="f-d" required maxlength="60" value="${esc(CFG.admin)}"></label><label>Alias para transferir<input id="f-p" maxlength="80" value="${esc(CFG.alias)}"></label><label>Número del último lote (cuenta también los sin vender)<input id="f-c" type="number" min="2" max="60" required value="${N}"></label><button class="btn">Guardar</button><p class="muted small">Los cambios de alias y de cantidad de lotes quedan en el registro de actividad.</p></form>`;
+  if(t==='lote') h=`<h2>Lote ${a}</h2><form data-form="lote" data-a="${a}"><label>Dueño o familia<input id="f-t" required maxlength="60" value="${esc(AP[a-1]||'')}"></label><button class="btn">Guardar</button></form><button class="btn danger" data-act="activar" data-a="${a}:0">Marcar como sin vender</button><p class="muted small">Un lote sin vender no paga, no vota y pierde su PIN. Se puede volver a activar cuando se venda.</p>`;
+  if(t==='aviso') h=`<h2>Publicar comunicado</h2><form data-form="aviso"><label>Título<input id="f-t" required maxlength="120"></label><label>Mensaje<textarea id="f-d" required maxlength="4000"></textarea></label><button class="btn">Publicar para los ${NA()} lotes</button></form>`;
   if(t==='reclamo') h=`<h2>Nuevo reclamo</h2><form data-form="reclamo"><label>¿Qué pasa?<input id="f-t" required maxlength="120" placeholder="Ej.: Luminaria quemada"></label><label>Detalle<textarea id="f-d" maxlength="2000"></textarea></label><label>Foto<input id="f-f" type="file" accept="image/*"></label><button class="btn">Enviar al administrador</button></form>`;
   if(t==='mipin') h=`<h2>Cambiar mi ${admin()?'clave':'PIN'}</h2><form data-form="cambiar_pin"><label>${admin()?'Clave actual':'PIN actual'}<input id="f-t" type="password" required autocomplete="current-password"></label><label>${admin()?'Clave nueva (8 caracteres o más)':'PIN nuevo (4 a 8 números)'}<input id="f-d" type="password" required ${admin()?'minlength="8"':'inputmode="numeric" pattern="[0-9]{4,8}"'} autocomplete="new-password"></label><button class="btn">Cambiar</button></form>`;
   if(t==='pinok'){const x=S.pin;cerrar='Listo';h=`<h2>${x.lote==0?'Clave nueva del administrador':'PIN nuevo del lote '+x.lote}</h2><div class="card"><div class="pinbig">${esc(x.pin)}</div><p class="muted small">Anotalo o copiá el mensaje ahora: no se vuelve a mostrar.</p></div><button class="btn" data-act="copiarPin">Copiar mensaje para WhatsApp</button>`}
@@ -444,7 +449,7 @@ function vAuth(){
   const err=S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:'';
   if(S.pant==='cargando') return cab+`<div class="auth"><p class="muted">Cargando…</p>${err}${S.err?'<button class="btn" data-act="reintentar">Reintentar</button>':''}</div>`;
   if(S.pant==='instalar') return cab+`<div class="auth"><h2>Configuración inicial</h2><p class="muted small">Se hace una sola vez. Quien completa este paso queda como soporte técnico de la plataforma.</p>${err}
-    <form data-form="instalar"><label>Nombre del complejo<input id="i-nombre" required maxlength="80" value="Complejo Rehue"></label><label>Cantidad de lotes<input id="i-lotes" type="number" min="2" max="60" required value="18"></label>
+    <form data-form="instalar"><label>Nombre del complejo<input id="i-nombre" required maxlength="80" value="Complejo Rehue"></label><label>Número del último lote del loteo<input id="i-lotes" type="number" min="2" max="60" required value="18"></label>
     <h3>Administrador</h3><label>Nombre<input id="i-admin" required maxlength="60" value="Maxi"></label><label>Alias para recibir transferencias<input id="i-alias" maxlength="80"></label><label>Clave inicial del administrador (8 caracteres o más)<input id="i-clave" required minlength="8" autocomplete="off"></label>
     <h3>Vos (soporte técnico)</h3><label>Tu número de lote<input id="i-lote" type="number" min="1" max="60" required></label><label>Tu nombre o familia<input id="i-yo" maxlength="60" required></label><label>Tu PIN (4 a 8 números)<input id="i-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="new-password"></label>
     <button class="btn">Instalar y entrar</button></form></div>`;
@@ -463,7 +468,7 @@ function render(keep){
   else body={inicio:vInicio,props:vProps,caja:vCaja,avisos:vAvisos,mas:vMas}[S.tab]();
   const noLe=YO?D.avisos.filter(a=>!a.leidos.includes(YO)).length:0, pv=porVerificar().length;
   const nav=[['inicio','Inicio'],['props','Propuestas'],['caja','Caja'],['avisos','Avisos'],['mas','Más']];
-  $('#app').innerHTML=`<header><div class="htop"><h1>${esc(CFG.nombre)}<small>${N} lotes · ${admin()?esc(CFG.admin)+', administrador':'Lote '+YO+(ap(YO)?', '+esc(ap(YO)):'')+(soporte()?' · soporte técnico':'')}</small></h1>${MODEL?'<span class="demo">MODELO</span>':''}</div>
+  $('#app').innerHTML=`<header><div class="htop"><h1>${esc(CFG.nombre)}<small>${NA()} lotes · ${admin()?esc(CFG.admin)+', administrador':'Lote '+YO+(ap(YO)?', '+esc(ap(YO)):'')+(soporte()?' · soporte técnico':'')}</small></h1>${MODEL?'<span class="demo">MODELO</span>':''}</div>
   ${MODEL?`<div class="rol" role="group" aria-label="Ver como"><button aria-pressed="${S.rol==='vecino'}" data-act="rol" data-a="vecino">Vecino</button><button aria-pressed="${admin()}" data-act="rol" data-a="admin">Administrador</button><button aria-pressed="${soporte()}" data-act="rol" data-a="soporte">Vecino + soporte</button></div>`:''}</header>
   <main>${body}</main>
   <nav>${nav.map(n=>`<button aria-current="${S.tab===n[0]?'page':'false'}" data-act="tab" data-a="${n[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico[n[0]]}</svg>${n[1]}${n[0]==='avisos'&&!admin()&&noLe?`<span class="dot">${noLe}</span>`:''}${n[0]==='caja'&&admin()&&pv?`<span class="dot">${pv}</span>`:''}</button>`).join('')}</nav>
@@ -482,6 +487,7 @@ const A={
   votar(a){const [prop,voto]=a.split(':');return act('votar',{prop:+prop,voto}).then(()=>toast(OKMSG.votar))},
   hacer(a){const [tipo,id]=a.split(':');const k={anotar:'tarea',elegir:'pres',confirmar:'pago',rechazar:'pago',reclamo_sig:'reclamo',pin:'lote'}[tipo]||'prop';
     return act(tipo,{[k]:+id}).then(r=>{if(tipo==='pin'){S.pin={lote:+id,pin:r.pin};S.sheet='pinok'}else if(OKMSG[tipo])toast(OKMSG[tipo])})},
+  activar(a){const [lote,v]=a.split(':');return act('lote_activo',{lote:+lote,activo:v==='1'}).then(()=>{S.sheet=null;toast(v==='1'?'Lote '+lote+' activado':'Lote '+lote+' marcado como sin vender')})},
   ver(a){return rpc('rehue_archivo',{p_token:TOKEN,p_id:+a}).then(x=>fetch('data:'+x.mime+';base64,'+x.datos).then(r=>r.blob()).then(b=>{S.arch={nombre:x.nombre,mime:x.mime,url:URL.createObjectURL(b)};S.sheet='ver'}))},
   copiar(){return navigator.clipboard.writeText(rendicion()).then(()=>toast('Rendición copiada'),()=>toast('No se pudo copiar. Seleccioná el texto a mano.'))},
   copiarPin(){return navigator.clipboard.writeText(msgPin(S.pin)).then(()=>toast('Mensaje copiado'),()=>toast('No se pudo copiar. Anotá el PIN a mano.'))},
