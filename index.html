@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Complejo Rehue</title>
+<meta name="theme-color" content="#1d5f57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Idea: una columna de celular; verde acequia como marca, ocre para la plata, estados con forma y color */
+:root{
+  --bg:#e9eeeb; --surface:#ffffff; --ink:#16231f; --muted:#5b6a65; --line:#d5ddd9;
+  --brand:#1d5f57; --brand-ink:#ffffff; --accent:#a86c12;
+  --ok:#2a7a4b; --warn:#a86200; --bad:#b3372f;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1513; --surface:#18211e; --ink:#e6eeea; --muted:#97a8a1; --line:#2b3733;
+    --brand:#5cc2b3; --brand-ink:#06201c; --accent:#e2b25c;
+    --ok:#6fcf97; --warn:#f0b354; --bad:#f08a80; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1513; --surface:#18211e; --ink:#e6eeea; --muted:#97a8a1; --line:#2b3733;
+  --brand:#5cc2b3; --brand-ink:#06201c; --accent:#e2b25c;
+  --ok:#6fcf97; --warn:#f0b354; --bad:#f08a80; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;border-inline:1px solid var(--line)}
+header{background:var(--brand);color:var(--brand-ink);padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.htop{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.htop h1{font-family:var(--display);font-size:19px;margin:0;line-height:1.15;text-wrap:balance}
+.htop small{display:block;font-family:var(--body);font-weight:500;font-size:12px;opacity:.85}
+.demo{font-size:11px;font-weight:700;letter-spacing:.04em;border:1px solid currentColor;border-radius:4px;padding:2px 6px;white-space:nowrap}
+.rol{display:flex;background:color-mix(in srgb,var(--brand-ink) 16%,transparent);border-radius:8px;padding:3px;gap:3px}
+.rol button{flex:1;border:0;background:transparent;color:inherit;padding:7px 8px;border-radius:6px;font-weight:600;font-size:13px}
+.rol button[aria-pressed="true"]{background:var(--brand-ink);color:var(--brand)}
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+nav{display:flex;background:var(--surface);border-top:1px solid var(--line)}
+nav button{flex:1;border:0;background:none;padding:8px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);position:relative}
+nav button[aria-current="page"]{color:var(--brand)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dot{position:absolute;top:5px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;line-height:16px;padding:0 4px}
+h2{font-family:var(--display);font-size:22px;margin:0;text-wrap:balance;line-height:1.15}
+h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:6px 0 0;font-weight:700}
+p{margin:0}
+.muted{color:var(--muted)} .small{font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+button.card{text-align:left;width:100%}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.row > *{min-width:0}
+.wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.title{font-weight:700;font-size:16px;line-height:1.25}
+.num{font-family:var(--display);font-variant-numeric:tabular-nums;font-weight:700}
+.big{font-size:28px;line-height:1.1}
+.money{color:var(--accent)}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-dis{color:var(--muted)} .p-vot{color:var(--brand)} .p-ok{color:var(--ok)} .p-warn{color:var(--warn)} .p-bad{color:var(--bad)}
+.btn{border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);border-radius:9px;padding:10px 14px;font-weight:700}
+.btn.sec{background:transparent;color:var(--brand)}
+.btn.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.full{width:100%}
+.back{border:0;background:none;color:var(--brand);font-weight:700;padding:0;align-self:flex-start}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--muted)}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;display:flex}
+.bar i{display:block;background:var(--ok)} .bar i.v{background:var(--warn)} .bar i.n{background:var(--bad)}
+.steps{display:flex;gap:4px}
+.steps span{flex:1;height:5px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.steps span.on{background:var(--brand)}
+.lots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.lot{border-radius:8px;padding:7px 0;text-align:center;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;border:1.5px solid var(--line);color:var(--muted)}
+.lot.ok{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.lot.ver{border-color:var(--warn);color:var(--warn);border-style:dashed}
+.lot.yo{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.list{display:flex;flex-direction:column}
+.list > div{padding:10px 0;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+.list > div:first-child{border-top:0;padding-top:0}
+.list > div:last-child{padding-bottom:0}
+.list > div > *{min-width:0}
+.amt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.in{color:var(--ok)} .out{color:var(--bad)}
+.void{text-decoration:line-through;opacity:.55}
+.msg{border-left:3px solid var(--line);padding-left:10px}
+.msg.adm{border-color:var(--brand)}
+.msg b{font-size:13px}
+form{display:flex;flex-direction:column;gap:10px}
+label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:4px}
+input,textarea,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:80px;resize:vertical}
+.inline{display:flex;gap:8px}
+.inline input{flex:1}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet{background:var(--bg);width:100%;max-height:88%;overflow-y:auto;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:12px}
+.toast{position:absolute;left:16px;right:16px;bottom:74px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-weight:600;font-size:14px;z-index:6;text-align:center}
+.votes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.votes button{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 4px;font-weight:700}
+.votes button[aria-pressed="true"]{border-color:var(--brand);background:var(--brand);color:var(--brand-ink)}
+.menu button{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:13px 0;font-weight:600;text-align:left}
+.menu button:first-child{border-top:0}
+pre{white-space:pre-wrap;font-family:var(--body);margin:0;font-size:14px}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px)}to{transform:none}}}
+.lnk{border:0;background:none;padding:0;color:var(--brand);font-weight:600;text-decoration:underline;font-size:13px}
+.auth{flex:1;overflow-y:auto;padding:28px 20px;display:flex;flex-direction:column;gap:14px}
+.auth h2{font-size:26px}
+.err{color:var(--bad);font-weight:600}
+.pinbig{font-family:var(--display);font-size:40px;letter-spacing:.12em;text-align:center;font-variant-numeric:tabular-nums}
+.sheet img{max-width:100%;border-radius:8px}
+@media print{header,nav,.chips,.btn,.back,.toast,.noprint{display:none!important}html,body,#app{height:auto;background:#fff;color:#000}#app{border:0;max-width:none}main{overflow:visible}.card{border:0;padding:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="config.js"></script>
+
+<script>
+"use strict";
+/* Complejo Rehue. Con config.js vacío funciona como modelo con datos de ejemplo; con URL y clave usa la base real. */
+const R=window.REHUE||{}, MODEL=!(R.url&&R.key);
+let N=18, YO=7, TOKEN=null, busy=false, uid=100;
+let AP=['Aguirre','Benítez','Cornejo','Domínguez','Escudero','Funes','Franco','Giménez','Herrera','Ibáñez','Juárez','Luna','Molina','Navarro','Ortiz','Paredes','Quiroga','Ríos'].map(a=>'Flia. '+a);
+const CFG={nombre:'Complejo Rehue',admin:'Maxi',alias:'maxi.rehue'};
+const EST={discusion:['En discusión','p-dis'],votacion:['En votación','p-vot'],aprobada:['Aprobada','p-ok'],recaudacion:['En recaudación','p-warn'],obra:['En obra','p-warn'],terminada:['Terminada','p-ok'],descartada:['Descartada','p-bad']};
+const ORDEN=['discusion','votacion','aprobada','recaudacion','obra','terminada'];
+const vot=(si,no)=>{const o={};si.forEach(l=>o[l]='si');no.forEach(l=>o[l]='no');return o};
+function demo(){
+  const d={
+  props:[
+    {id:1,titulo:'Iluminación LED del acceso',desc:'Cambiar las 6 luminarias del ingreso y la calle principal por LED con fotocélula. Hoy hay 3 quemadas y de noche no se ve el portón.',autor:3,costo:1800000,estado:'recaudacion',fecha:'2 nov',votos:vot([1,2,3,4,5,6,7,8,9,11,12,14,15,16],[10,17]),cierra:'14 nov',
+     com:[{q:3,t:'Adjunto los tres presupuestos. El de Electro Sur incluye mano de obra.',f:'3 nov'},{q:12,t:'Voto por Electro Sur, ya trabajó en mi casa.',f:'5 nov'},{q:0,t:'Votación cerrada: 14 a favor, 2 en contra. Aprobada.',f:'14 nov'}],
+     pres:[{id:1,prov:'Electro Sur',monto:1800000,plazo:'10 días',nota:'Incluye mano de obra y fotocélulas',elegido:true},{id:2,prov:'Iluminar SRL',monto:2150000,plazo:'7 días',nota:'Garantía de 3 años'},{id:3,prov:'Sr. Páez (particular)',monto:1620000,plazo:'20 días',nota:'Sin factura'}],
+     tareas:[{id:1,t:'Recibir al electricista el día de la obra',q:[5]},{id:2,t:'Prestar escalera de 6 m',q:[9]}]},
+    {id:2,titulo:'Portón automático en el ingreso',desc:'Motorizar el portón corredizo y entregar un control por lote. Evita que quede abierto de noche.',autor:11,costo:2600000,estado:'votacion',abierta:true,fecha:'12 nov',votos:vot([1,3,4,8,11,12,14],[6,17]),cierra:'5 dic',
+     com:[{q:11,t:'Subí dos presupuestos, falta un tercero.',f:'13 nov'},{q:6,t:'Me parece caro para este año, prefiero terminar primero la iluminación.',f:'15 nov'},{q:14,t:'¿Qué pasa si se corta la luz? Que tenga desbloqueo manual.',f:'16 nov'}],
+     pres:[{id:4,prov:'Portones del Sur',monto:2600000,plazo:'15 días',nota:'Motor + 18 controles + desbloqueo manual'},{id:5,prov:'Automatismos Mza',monto:2950000,plazo:'10 días',nota:'Incluye batería de respaldo'}],
+     tareas:[{id:3,t:'Conseguir un tercer presupuesto',q:[]}]},
+    {id:3,titulo:'Enripiado de la calle interna',desc:'Dos camiones de ripio para tapar los pozos del tramo entre el lote 9 y el 15. Con las lluvias se hace barro.',autor:9,costo:900000,estado:'discusion',fecha:'20 nov',votos:{},
+     com:[{q:9,t:'Si conseguimos la máquina prestada, solo pagamos el ripio.',f:'20 nov'},{q:15,t:'Yo tengo un contacto en la cantera.',f:'21 nov'}],
+     pres:[],tareas:[{id:4,t:'Pedir precio del ripio en la cantera',q:[15]},{id:5,t:'Conseguir retroexcavadora o tractor con pala',q:[]},{id:6,t:'Desparramar el ripio (un sábado)',q:[9,2]}]},
+    {id:4,titulo:'Cámaras en el ingreso',desc:'Dos cámaras con grabación en el portón, con acceso desde el celular para todos los lotes.',autor:7,costo:650000,estado:'discusion',fecha:'24 nov',votos:{},
+     com:[{q:7,t:'Puedo encargarme de la instalación sin costo, solo compramos los equipos.',f:'24 nov'}],pres:[],tareas:[{id:7,t:'Instalar y configurar las cámaras',q:[7]}]},
+    {id:5,titulo:'Limpieza de la acequia',desc:'Limpieza completa de la acequia antes del turno de riego.',autor:2,costo:270000,estado:'terminada',fecha:'1 oct',votos:vot(Array.from({length:18},(_,i)=>i+1),[]),cierra:'8 oct',com:[{q:0,t:'Trabajo terminado. Sobraron $ 18.000 que quedan en la caja.',f:'25 oct'}],
+     pres:[{id:6,prov:'Retro Hnos.',monto:220000,plazo:'1 día',nota:'',elegido:true}],tareas:[{id:8,t:'Juntar ramas el día de la limpieza',q:[2,5,13]}]}
+  ],
+  cajas:[{id:1,nombre:'Iluminación LED del acceso',cuota:100000,meta:1800000,prop:1,vence:'10 dic'},{id:3,nombre:'Limpieza de la acequia',cuota:15000,meta:270000,prop:5,cerrada:true}],
+  pagos:[],
+  gastos:[{id:1,caja:1,concepto:'Seña Electro Sur (factura B 0003-00001482)',monto:400000,fecha:'18 nov',comp:'factura-electrosur.pdf'},{id:3,caja:3,concepto:'Retroexcavadora Retro Hnos.',monto:220000,fecha:'20 oct',comp:'factura-retro.pdf'},{id:4,caja:3,concepto:'Bolsas y herramientas',monto:32000,fecha:'20 oct',comp:'ticket-ferreteria.jpg'}],
+  avisos:[{id:1,t:'Corte de agua el martes',c:'El martes 1 de diciembre de 9 a 13 h se corta el agua para reparar la bomba.',f:'27 nov',leidos:[1,3,4,8,9,12]},{id:2,t:'Vence la cuota de iluminación',c:'El 10 de diciembre vence el aporte de $ 100.000 por lote para la iluminación. El electricista empieza cuando esté completa.',f:'22 nov',leidos:[1,2,3,4,5,6,7,8,9,11,12,14,15]},{id:3,t:'Rendición de octubre publicada',c:'Ya pueden ver la rendición de octubre en Caja. Cualquier duda, por acá.',f:'2 nov',leidos:Array.from({length:18},(_,i)=>i+1)}],
+  log:[{q:0,t:'Registró el gasto "Seña Electro Sur"',f:'18 nov'},{q:'S',t:'Generó un PIN nuevo para el lote 13',f:'16 nov'},{q:0,t:'Cerró la votación de "Iluminación LED del acceso" (14 a 2)',f:'14 nov'}],
+  reclamos:[{id:1,t:'Luminaria quemada frente al lote 12',d:'Hace una semana que no prende.',q:12,f:'19 nov',estado:'En curso'},{id:2,t:'Pérdida de agua en la canilla común',d:'Gotea todo el día al lado del portón.',q:4,f:'25 nov',estado:'Abierto'},{id:3,t:'Rama caída sobre la calle',d:'',q:16,f:'10 nov',estado:'Resuelto'}]};
+  const seed=(caja,lotes,estado,fecha)=>{const c=d.cajas.find(x=>x.id===caja);lotes.forEach(l=>d.pagos.push({id:uid++,caja,lote:l,monto:c.cuota,estado,fecha,comp:'comprobante-lote'+l+'.jpg'}))};
+  seed(1,[1,2,3,4,5,6,8,9,11,12,14],'confirmado','20 nov');seed(1,[10,15],'verificar','27 nov');seed(3,Array.from({length:18},(_,i)=>i+1),'confirmado','12 oct');
+  return d;
+}
+let D=MODEL?demo():{props:[],cajas:[],pagos:[],gastos:[],avisos:[],log:[],reclamos:[],lotes:[]};
+const S={pant:MODEL?'app':'cargando',rol:'vecino',tab:'inicio',view:null,ptab:'resumen',ctab:'cajas',filtro:'todas',sheet:null,toast:'',err:'',esAdmin:false,pin:null,arch:null};
+
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pesos=n=>'$ '+Math.round(+n||0).toLocaleString('es-AR');
+const p2=n=>String(n).padStart(2,'0');
+const hoyTxt=()=>{const d=new Date();return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)};
+const isoTxt=i=>i?i.slice(8,10)+'/'+i.slice(5,7)+'/'+i.slice(2,4):'';
+const isoMas=n=>{const d=new Date(Date.now()+n*864e5);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const admin=()=>S.rol==='admin', soporte=()=>S.rol==='soporte';
+const ap=l=>AP[l-1]||'';
+const quien=q=>q===0?CFG.admin+' (administrador)':q==='S'?'Soporte técnico (lote '+YO+')':'Lote '+q+(ap(q)?' · '+ap(q):'');
+const yo=()=>admin()?0:YO;
+const sum=a=>a.reduce((t,x)=>t+(+x.monto),0);
+const ingresos=c=>sum(D.pagos.filter(p=>p.caja===c&&p.estado==='confirmado'));
+const egresos=c=>sum(D.gastos.filter(g=>g.caja===c&&!g.anulado));
+const saldo=c=>ingresos(c)-egresos(c);
+const saldoTotal=()=>D.cajas.reduce((t,c)=>t+saldo(c.id),0);
+function estLote(c,l){const p=D.pagos.find(p=>p.caja===c&&p.lote===l&&p.estado!=='rechazado');return !p?'debe':p.estado==='confirmado'?'ok':'ver'}
+const deudas=l=>D.cajas.filter(c=>!c.cerrada&&estLote(c.id,l)==='debe');
+const porVerificar=()=>D.pagos.filter(p=>p.estado==='verificar');
+function conteo(p){const v=Object.values(p.votos);return {si:v.filter(x=>x==='si').length,no:v.filter(x=>x==='no').length,tot:v.length}}
+const pill=e=>`<span class="pill ${EST[e][1]}">${EST[e][0]}</span>`;
+const adj=(x,txt)=>!MODEL&&x.arch?`<button class="lnk" data-act="ver" data-a="${x.arch}">${txt}</button>`:esc(x.comp||'');
+const ico={inicio:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',props:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',caja:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',avisos:'<path d="M4 9v6h3l6 4V5L7 9zM17 9a4 4 0 0 1 0 6"/>',mas:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+
+/* ---------- conexión ---------- */
+async function rpc(fn,args){
+  const h={'Content-Type':'application/json',apikey:R.key};
+  if(R.key.startsWith('eyJ'))h.Authorization='Bearer '+R.key;
+  let r;try{r=await fetch(R.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(args||{})})}catch(e){throw new Error('Sin conexión. Revisá tu internet y probá de nuevo.')}
+  const j=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error(j&&j.message||'No se pudo completar la operación');
+  return j;
+}
+function aplicar(st){
+  D=st;N=st.cfg.lotes;Object.assign(CFG,st.cfg);YO=st.yo.lote;AP=[];st.lotes.forEach(l=>AP[l.lote-1]=l.nombre);
+  S.rol=st.yo.admin?'admin':st.yo.soporte?'soporte':'vecino';S.pant='app';
+}
+function guardarToken(t){TOKEN=t;try{t?localStorage.setItem('rehue_token',t):localStorage.removeItem('rehue_token')}catch(e){}}
+function fuera(){guardarToken(null);S.pant='login';S.esAdmin=false;S.sheet=null;S.view=null;S.tab='inicio'}
+async function cargar(){try{aplicar(await rpc('rehue_estado',{p_token:TOKEN}))}catch(e){if(e.message==='SESION')fuera();else throw e}}
+async function act(tipo,d){
+  if(MODEL)return L[tipo](d||{})||{};
+  busy=true;
+  try{const r=await rpc('rehue_accion',{p_token:TOKEN,p_tipo:tipo,p_d:d||{}});aplicar(r.estado);return r}
+  catch(e){if(e.message==='SESION'){fuera();throw new Error('Tu sesión venció. Entrá de nuevo.')}throw e}
+  finally{busy=false}
+}
+function leerB64(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('No se pudo leer el archivo'));r.readAsDataURL(f)})}
+async function archivoDe(form){
+  const i=form.querySelector('input[type=file]'), f=i&&i.files[0];
+  if(!f)return null; if(MODEL)return {nombre:f.name};
+  if(f.type.startsWith('image/')){
+    const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('No se pudo abrir la imagen'));im.src=URL.createObjectURL(f)});
+    const k=Math.min(1,1400/Math.max(img.width,img.height)), c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return {nombre:f.name.replace(/\.\w+$/,'')+'.jpg',mime:'image/jpeg',datos:c.toDataURL('image/jpeg',.72).split(',')[1]};
+  }
+  if(f.size>1500000)throw new Error('El archivo pesa más de 1,5 MB. Subí una foto o un PDF más liviano.');
+  return {nombre:f.name,mime:f.type||'application/octet-stream',datos:await leerB64(f)};
+}
+
+/* ---------- acciones en modo modelo ---------- */
+const actor=()=>admin()?0:soporte()?'S':YO;
+const log=t=>D.log.unshift({q:actor(),t,f:hoyTxt()});
+const P=id=>D.props.find(p=>p.id==id);
+const L={
+  votar(d){P(d.prop).votos[YO]=d.voto},
+  anotar(d){const x=D.props.flatMap(p=>p.tareas).find(t=>t.id==d.tarea),i=x.q.indexOf(YO);i<0?x.q.push(YO):x.q.splice(i,1)},
+  comentar(d){P(d.prop).com.push({q:yo(),t:d.texto,f:hoyTxt()})},
+  tarea(d){P(d.prop).tareas.push({id:uid++,t:d.texto,q:[]})},
+  prop(d){D.props.unshift({id:uid++,titulo:d.titulo,desc:d.desc,autor:yo(),costo:+d.costo||0,estado:'discusion',fecha:hoyTxt(),votos:{},com:[],pres:[],tareas:[]})},
+  pres(d){P(d.prop).pres.push({id:uid++,prov:d.prov,monto:+d.monto,plazo:d.plazo||'a confirmar',nota:d.nota,comp:d.archivo&&d.archivo.nombre})},
+  pagar(d){const c=D.cajas.find(x=>x.id==d.caja);D.pagos.push({id:uid++,caja:c.id,lote:YO,monto:c.cuota,estado:'verificar',fecha:hoyTxt(),comp:d.archivo?d.archivo.nombre:'sin comprobante'})},
+  reclamo(d){D.reclamos.unshift({id:uid++,t:d.titulo,d:d.detalle,q:yo(),f:hoyTxt(),estado:'Abierto'})},
+  leer(){D.avisos.forEach(x=>{if(!x.leidos.includes(YO))x.leidos.push(YO)})},
+  cfg(d){if(d.alias!==CFG.alias)log('Cambió el alias de pago de "'+CFG.alias+'" a "'+d.alias+'"');const n=Math.min(60,Math.max(2,+d.lotes||N));if(n!==N)log('Cambió la cantidad de lotes de '+N+' a '+n);if(d.nombre!==CFG.nombre||d.admin!==CFG.admin)log('Editó los datos del complejo');Object.assign(CFG,{nombre:d.nombre,admin:d.admin,alias:d.alias});N=n},
+  lote(d){AP[d.lote-1]=d.nombre;log('Editó el dueño del lote '+d.lote)},
+  pin(d){log(d.lote==0?'Restableció la clave del administrador':'Generó un PIN nuevo para el lote '+d.lote);return {pin:d.lote==0?Math.random().toString(36).slice(2,12):String(1000+Math.floor(Math.random()*9000))}},
+  abrir_votacion(d){const p=P(d.prop);p.estado='votacion';p.abierta=true;p.cierra=isoTxt(isoMas(+d.dias||7));log('Abrió la votación de "'+p.titulo+'" por '+(+d.dias||7)+' días')},
+  cerrar_votacion(d){const p=P(d.prop),c=conteo(p),ok=c.si>c.no;p.estado=ok?'aprobada':'descartada';p.abierta=false;p.cierra=hoyTxt();p.com.push({q:0,t:`Votación cerrada: ${c.si} a favor, ${c.no} en contra. ${ok?'Aprobada.':'No se aprueba.'}`,f:hoyTxt()});log(`Cerró la votación de "${p.titulo}" (${c.si} a ${c.no})`)},
+  crear_caja(d){const p=P(d.prop),tot=+d.total||p.costo,cu=Math.ceil(tot/N);D.cajas.unshift({id:uid++,nombre:p.titulo,cuota:cu,meta:cu*N,prop:p.id,vence:isoTxt(d.vence)||isoTxt(isoMas(30))});p.estado='recaudacion';p.costo=tot;log('Creó la caja de "'+p.titulo+'": '+pesos(cu)+' por lote')},
+  a_obra(d){P(d.prop).estado='obra';log('Pasó a obra "'+P(d.prop).titulo+'"')},
+  terminar(d){const p=P(d.prop);p.estado='terminada';const c=D.cajas.find(c=>c.prop===p.id);if(c)c.cerrada=true;log('Marcó como terminada "'+p.titulo+'" y cerró su caja')},
+  descartar(d){P(d.prop).estado='descartada';log('Descartó la propuesta "'+P(d.prop).titulo+'"')},
+  elegir(d){const p=D.props.find(p=>p.pres.some(k=>k.id==d.pres));p.pres.forEach(k=>k.elegido=k.id==d.pres);p.costo=p.pres.find(k=>k.elegido).monto},
+  confirmar(d){const x=D.pagos.find(p=>p.id==d.pago);x.estado='confirmado';log('Confirmó el aporte del lote '+x.lote+' ('+pesos(x.monto)+')')},
+  rechazar(d){const x=D.pagos.find(p=>p.id==d.pago);x.estado='rechazado';log('Marcó como no recibido el aporte del lote '+x.lote)},
+  gasto(d){D.gastos.push({id:uid++,caja:+d.caja,concepto:d.concepto,monto:+d.monto,fecha:hoyTxt(),comp:d.archivo&&d.archivo.nombre});log('Registró el gasto "'+d.concepto+'" ('+pesos(d.monto)+')')},
+  anular(d){const g=D.gastos.find(g=>g.id==d.gasto);g.anulado=true;g.motivo=d.motivo;log('Anuló el gasto "'+g.concepto+'". Motivo: '+d.motivo)},
+  aviso(d){D.avisos.unshift({id:uid++,t:d.titulo,c:d.cuerpo,f:hoyTxt(),leidos:[]})},
+  reclamo_sig(d){const r=D.reclamos.find(r=>r.id==d.reclamo);r.estado=r.estado==='Abierto'?'En curso':'Resuelto'}
+};
+
+/* ---------- vistas ---------- */
+function vInicio(){
+  if(admin()){
+    const pv=porVerificar(), ab=D.reclamos.filter(r=>r.estado!=='Resuelto'), vt=D.props.filter(p=>p.estado==='votacion');
+    return `<h2>Tareas del administrador</h2>
+    <div class="card"><div class="row"><span class="muted small">Saldo total en cajas</span><span class="num big money">${pesos(saldoTotal())}</span></div></div>
+    <button class="card" data-act="tab" data-a="caja"><div class="row"><span class="title">Pagos por verificar</span><span class="pill ${pv.length?'p-warn':'p-ok'}">${pv.length}</span></div><p class="muted small">${pv.length?'Vecinos que avisaron una transferencia. Revisá el comprobante y confirmá.':'Todo al día.'}</p></button>
+    <button class="card" data-act="go" data-a="reclamos"><div class="row"><span class="title">Reclamos sin resolver</span><span class="pill ${ab.length?'p-warn':'p-ok'}">${ab.length}</span></div></button>
+    ${vt.map(p=>{const c=conteo(p);return `<button class="card" data-act="go" data-a="prop:${p.id}"><div class="row"><span class="title">${esc(p.titulo)}</span>${pill(p.estado)}</div><p class="muted small">Votaron ${c.tot} de ${N} lotes. Cierra el ${p.cierra}.</p></button>`}).join('')}`;
+  }
+  const de=deudas(YO), vt=D.props.filter(p=>p.estado==='votacion'&&p.abierta!==false&&!p.votos[YO]), av=D.avisos[0];
+  const tar=D.props.flatMap(p=>p.tareas.filter(t=>t.q.includes(YO)&&!['terminada','descartada'].includes(p.estado)).map(t=>({p,t})));
+  return `<h2>Hola, lote ${YO}</h2>
+  ${soporte()?'<button class="card" data-act="tab" data-a="mas"><div class="row"><span class="title">Soporte técnico activo</span><span class="pill p-vot">Soporte</span></div><p class="muted small">Podés configurar la plataforma y ayudar con los ingresos. No podés tocar la plata ni las votaciones.</p></button>':''}
+  <h3>Tus aportes</h3>
+  ${de.length?de.map(c=>`<div class="card"><div class="row"><span class="title">${esc(c.nombre)}</span><span class="num money">${pesos(c.cuota)}</span></div><div class="row"><span class="muted small">${c.vence?'Vence el '+c.vence:''}</span><button class="btn sm" data-act="sheet" data-a="pagar:${c.id}">Ya transferí</button></div></div>`).join(''):'<div class="card"><span class="pill p-ok">Estás al día</span></div>'}
+  ${vt.length?'<h3>Esperan tu voto</h3>'+vt.map(p=>`<button class="card" data-act="go" data-a="prop:${p.id}"><div class="row"><span class="title">${esc(p.titulo)}</span>${pill(p.estado)}</div><p class="muted small">Cierra el ${p.cierra}. Costo estimado ${pesos(p.costo)}.</p></button>`).join(''):''}
+  ${tar.length?'<h3>Te anotaste para</h3><div class="card"><div class="list">'+tar.map(x=>`<div><span>${esc(x.t.t)}<br><span class="muted small">${esc(x.p.titulo)}</span></span></div>`).join('')+'</div></div>':''}
+  <h3>Último comunicado</h3>
+  ${av?`<button class="card" data-act="tab" data-a="avisos"><span class="title">${esc(av.t)}</span><p class="small">${esc(av.c)}</p><span class="muted small">${av.f}</span></button>`:'<p class="muted small">Todavía no hay comunicados.</p>'}
+  <h3>La plata del complejo</h3>
+  <button class="card" data-act="tab" data-a="caja"><div class="row"><span class="muted small">Saldo total en cajas</span><span class="num big money">${pesos(saldoTotal())}</span></div><p class="muted small">Cada ingreso y cada gasto está a la vista, con su comprobante.</p></button>`;
+}
+function vProps(){
+  const fs=[['todas','Todas'],['discusion','En discusión'],['votacion','En votación'],['recaudacion','En recaudación'],['terminada','Terminadas']];
+  const l=D.props.filter(p=>S.filtro==='todas'||p.estado===S.filtro);
+  return `<div class="row"><h2>Propuestas</h2><button class="btn sm" data-act="sheet" data-a="prop">Nueva</button></div>
+  <div class="chips">${fs.map(f=>`<button aria-pressed="${S.filtro===f[0]}" data-act="filtro" data-a="${f[0]}">${f[1]}</button>`).join('')}</div>
+  ${l.map(p=>{const c=conteo(p),v=p.tareas.reduce((t,x)=>t+x.q.length,0);return `<button class="card" data-act="go" data-a="prop:${p.id}">
+    <div class="row"><span class="title">${esc(p.titulo)}</span>${pill(p.estado)}</div>
+    <div class="wrap small muted"><span>${esc(quien(p.autor))}</span><span>·</span><span class="amt money">${pesos(p.costo)}</span></div>
+    <div class="wrap small muted"><span>${p.com.length} comentarios</span><span>·</span><span>${p.pres.length} presupuestos</span><span>·</span><span>${v} voluntarios</span>${c.tot?`<span>·</span><span>${c.si} a favor, ${c.no} en contra</span>`:''}</div></button>`}).join('')||'<p class="muted">'+(D.props.length?'No hay propuestas en este estado.':'Todavía no hay propuestas. Cargá la primera con el botón Nueva.')+'</p>'}`;
+}
+function vProp(id){
+  const p=P(id);if(!p){S.view=null;return vProps()}
+  const c=conteo(p), i=ORDEN.indexOf(p.estado), caja=D.cajas.find(x=>x.prop===id);
+  const tabs=[['resumen','Resumen'],['discusion','Discusión ('+p.com.length+')'],['pres','Presupuestos ('+p.pres.length+')'],['vol','Voluntarios']];
+  let b='';
+  if(S.ptab==='resumen'){
+    b=`<div class="card"><p>${esc(p.desc)}</p>${p.arch&&!MODEL?`<button class="lnk" data-act="ver" data-a="${p.arch}">Ver foto adjunta</button>`:''}<div class="row small"><span class="muted">Propuesta por ${esc(quien(p.autor))}, ${p.fecha}</span></div><div class="row"><span class="muted small">Costo estimado</span><span class="num money">${pesos(p.costo)}</span></div><div class="row"><span class="muted small">Por lote (${N} lotes, partes iguales)</span><span class="num">${pesos(Math.ceil(p.costo/N))}</span></div></div>`;
+    if(p.estado==='votacion'||c.tot){
+      const mi=p.votos[YO], ab=p.estado==='votacion'&&p.abierta!==false;
+      b+=`<div class="card"><div class="row"><span class="title">Votación</span><span class="muted small">${ab?'Cierra el '+p.cierra:p.estado==='votacion'?'Plazo vencido el '+p.cierra:'Cerrada el '+p.cierra}</span></div>
+      <div class="bar"><i style="width:${c.si/N*100}%"></i><i class="n" style="width:${c.no/N*100}%"></i></div>
+      <div class="legend"><span><b>${c.si}</b> a favor</span><span><b>${c.no}</b> en contra</span><span><b>${N-c.tot}</b> sin votar</span></div>
+      ${ab&&!admin()&&YO?`<div class="votes">${[['si','A favor'],['no','En contra']].map(v=>`<button aria-pressed="${mi===v[0]}" data-act="votar" data-a="${id}:${v[0]}">${v[1]}</button>`).join('')}</div><p class="muted small">Un voto por lote. Podés cambiarlo hasta el cierre.</p>`:''}
+      ${p.estado==='votacion'&&!ab?'<p class="muted small">Ya no se puede votar. Falta que el administrador cierre la votación.</p>':''}
+      <p class="muted small">Se aprueba con mayoría de los lotes que votan. El lote que no vota no cuenta. Si hay empate, no se aprueba.</p></div>`;
+    }
+    if(caja) b+=`<button class="card" data-act="go" data-a="caja:${caja.id}"><div class="row"><span class="title">Caja de esta mejora</span><span class="num money">${pesos(ingresos(caja.id))}</span></div><p class="muted small">Ver quién aportó y en qué se gastó</p></button>`;
+    if(admin()){
+      const acc={discusion:['sheet','abrir:'+id,'Abrir votación'],votacion:['hacer','cerrar_votacion:'+id,'Cerrar votación'],aprobada:['sheet','cajaNueva:'+id,'Crear caja de recaudación'],recaudacion:['hacer','a_obra:'+id,'Pasar a obra'],obra:['hacer','terminar:'+id,'Marcar como terminada']}[p.estado];
+      if(acc) b+=`<button class="btn full" data-act="${acc[0]}" data-a="${acc[1]}">${acc[2]}</button>`;
+      if(p.estado==='discusion') b+=`<button class="btn danger full" data-act="hacer" data-a="descartar:${id}">Descartar propuesta</button>`;
+    }
+  } else if(S.ptab==='discusion'){
+    b=`<div class="card">${p.com.map(m=>`<div class="msg ${m.q===0?'adm':''}"><b>${esc(quien(m.q))}</b> <span class="muted small">${m.f}</span><p>${esc(m.t)}</p></div>`).join('')||'<p class="muted">Todavía no hay comentarios.</p>'}</div>
+    <form data-form="comentar" data-a="${id}"><div class="inline"><input id="f-com" placeholder="Escribí tu opinión" required maxlength="2000" aria-label="Comentario"><button class="btn">Enviar</button></div></form>`;
+  } else if(S.ptab==='pres'){
+    const min=Math.min(...p.pres.map(x=>+x.monto));
+    b=p.pres.map(x=>`<div class="card"><div class="row"><span class="title">${esc(x.prov)}</span><span class="num money">${pesos(x.monto)}</span></div><div class="wrap small muted"><span>Plazo ${esc(x.plazo||'a confirmar')}</span>${x.nota?'<span>·</span><span>'+esc(x.nota)+'</span>':''}</div><div class="wrap">${x.elegido?'<span class="pill p-ok">Elegido</span>':''}${+x.monto===min&&p.pres.length>1?'<span class="pill p-dis">El más bajo</span>':''}${adj(x,'Ver archivo')}${admin()&&!x.elegido?`<button class="btn sec sm" data-act="hacer" data-a="elegir:${x.id}">Elegir este</button>`:''}</div></div>`).join('')||'<p class="muted">Nadie cargó presupuestos todavía.</p>';
+    b+=`<button class="btn sec full" data-act="sheet" data-a="pres:${id}">Agregar presupuesto</button>`;
+  } else {
+    b=`<div class="card"><div class="list">${p.tareas.map(t=>{const es=t.q.includes(YO);return `<div><span>${esc(t.t)}<br><span class="small ${t.q.length?'':'muted'}">${t.q.length?t.q.map(q=>esc(quien(q))).join(', '):'Falta alguien'}</span></span>${admin()||!YO?'':`<button class="btn ${es?'sec':''} sm" data-act="hacer" data-a="anotar:${t.id}">${es?'Me bajo':'Me anoto'}</button>`}</div>`}).join('')||'<div class="muted">No hay tareas cargadas.</div>'}</div></div>
+    <form data-form="tarea" data-a="${id}"><div class="inline"><input id="f-tarea" placeholder="Nueva tarea para voluntarios" required maxlength="200" aria-label="Nueva tarea"><button class="btn sec">Agregar</button></div></form>`;
+  }
+  return `<button class="back" data-act="go" data-a="">‹ Propuestas</button>
+  <div class="row"><h2>${esc(p.titulo)}</h2></div><div class="wrap">${pill(p.estado)}</div>
+  ${p.estado!=='descartada'?`<div class="steps" aria-hidden="true">${ORDEN.map((_,k)=>`<span class="${k<=i?'on':''}"></span>`).join('')}</div>`:''}
+  <div class="chips">${tabs.map(t=>`<button aria-pressed="${S.ptab===t[0]}" data-act="ptab" data-a="${t[0]}">${t[1]}</button>`).join('')}</div>${b}`;
+}
+function movs(caja){
+  return [...D.pagos.filter(p=>p.estado==='confirmado'&&(!caja||p.caja===caja)).map(p=>({k:'in',d:'Aporte lote '+p.lote,m:p.monto,f:p.fecha,c:p.caja,comp:p.comp,arch:p.arch,id:p.id})),
+    ...D.gastos.filter(g=>!caja||g.caja===caja).map(g=>({k:'out',d:g.concepto,m:g.monto,f:g.fecha,c:g.caja,comp:g.comp,arch:g.arch,g,id:g.id}))];
+}
+function movRow(x,conCaja){const cj=D.cajas.find(c=>c.id===x.c);return `<div><span class="${x.g&&x.g.anulado?'void':''}">${esc(x.d)}<br><span class="muted small">${x.f}${conCaja&&cj?' · '+esc(cj.nombre):''} · ${adj(x,'Ver comprobante')||'sin comprobante'}</span>${x.g&&x.g.anulado?'<br><span class="small p-bad">Anulado: '+esc(x.g.motivo)+'</span>':''}</span><span class="amt ${x.k} ${x.g&&x.g.anulado?'void':''}">${x.k==='in'?'+':'−'} ${pesos(x.m)}</span></div>`}
+function rendicion(){
+  let t='RENDICIÓN AL '+hoyTxt()+'\n'+CFG.nombre+'\n';
+  D.cajas.forEach(c=>{const ok=[],ver=[],deb=[];for(let l=1;l<=N;l++)({ok,ver,debe:deb})[estLote(c.id,l)].push(l);
+    t+=`\n${c.nombre}${c.cerrada?' (cerrada)':''}\n  Aportaron ${ok.length} de ${N} lotes: ${pesos(ingresos(c.id))}\n`;
+    D.gastos.filter(g=>g.caja===c.id&&!g.anulado).forEach(g=>{t+=`  Gasto ${g.fecha}: ${g.concepto}, ${pesos(g.monto)}\n`});
+    t+=`  Saldo: ${pesos(saldo(c.id))}\n`;
+    if(!c.cerrada){if(ver.length)t+=`  Por verificar: lotes ${ver.join(', ')}\n`;t+=`  Faltan aportar: ${deb.length?'lotes '+deb.join(', '):'nadie'}\n`}});
+  return t+`\nSALDO TOTAL: ${pesos(saldoTotal())}`;
+}
+function vCaja(){
+  const tabs=[['cajas','Cajas'],['libro','Libro de caja'],['rend','Rendición']];
+  let b='';
+  if(S.ctab==='cajas'){
+    const pv=porVerificar();
+    if(admin()&&pv.length) b+=`<h3>Pagos por verificar</h3><div class="card"><div class="list">${pv.map(p=>{const cj=D.cajas.find(c=>c.id===p.caja);return `<div><span>${esc(quien(p.lote))}<br><span class="muted small">${esc(cj?cj.nombre:'')} · ${p.fecha} · ${adj(p,'Ver comprobante')||'sin comprobante'}</span><br><span class="amt money">${pesos(p.monto)}</span></span><span class="wrap"><button class="btn sm" data-act="hacer" data-a="confirmar:${p.id}">Confirmar</button><button class="btn danger sm" data-act="hacer" data-a="rechazar:${p.id}">No llegó</button></span></div>`}).join('')}</div></div>`;
+    b+=D.cajas.map(c=>{const ing=ingresos(c.id),ver=sum(D.pagos.filter(p=>p.caja===c.id&&p.estado==='verificar'));return `<button class="card" data-act="go" data-a="caja:${c.id}"><div class="row"><span class="title">${esc(c.nombre)}</span>${c.cerrada?'<span class="pill p-dis">Cerrada</span>':'<span class="pill p-warn">Abierta</span>'}</div>
+      <div class="bar"><i style="width:${ing/c.meta*100}%"></i><i class="v" style="width:${ver/c.meta*100}%"></i></div>
+      <div class="row small"><span class="muted">Recaudado ${pesos(ing)} de ${pesos(c.meta)}</span><span>Saldo <b class="amt">${pesos(saldo(c.id))}</b></span></div></button>`}).join('')||'<p class="muted">Todavía no hay cajas. Se crea una cuando se aprueba una propuesta.</p>';
+  } else if(S.ctab==='libro'){
+    b=`<p class="muted small">Todos los movimientos, de todos los lotes. Un gasto no se borra: se anula y queda a la vista con el motivo.</p><div class="card"><div class="list">${movs().reverse().map(x=>movRow(x,true)).join('')||'<div class="muted">Sin movimientos.</div>'}</div></div>`;
+  } else {
+    b=`<div class="card"><pre id="rend">${esc(rendicion())}</pre></div><button class="btn full" data-act="copiar">Copiar para WhatsApp</button>${MODEL?'<p class="muted small">En la versión publicada también se guarda como PDF.</p>':'<button class="btn sec full" data-act="pdf">Guardar como PDF</button>'}`;
+  }
+  return `<h2>Caja</h2><div class="card noprint"><div class="row"><span class="muted small">Saldo total</span><span class="num big money">${pesos(saldoTotal())}</span></div></div>
+  <div class="chips">${tabs.map(t=>`<button aria-pressed="${S.ctab===t[0]}" data-act="ctab" data-a="${t[0]}">${t[1]}</button>`).join('')}</div>${b}`;
+}
+function vCajaDet(id){
+  const c=D.cajas.find(x=>x.id===id);if(!c){S.view=null;return vCaja()}
+  const ing=ingresos(id), mi=YO?estLote(id,YO):'';
+  let g='';for(let l=1;l<=N;l++){const e=estLote(id,l);g+=`<div class="lot ${e==='debe'?'':e} ${l===YO&&!admin()?'yo':''}" title="${esc(quien(l))}">${l}</div>`}
+  return `<button class="back" data-act="tab" data-a="caja">‹ Caja</button><h2>${esc(c.nombre)}</h2>
+  <div class="card"><div class="row"><span class="muted small">Recaudado</span><span class="num big money">${pesos(ing)}</span></div><div class="bar"><i style="width:${ing/c.meta*100}%"></i></div>
+  <div class="row small"><span class="muted">Meta ${pesos(c.meta)} · ${pesos(c.cuota)} por lote</span><span>${c.vence?'Vence '+c.vence:''}</span></div>
+  <div class="row small"><span class="muted">Gastado ${pesos(egresos(id))}</span><span>Saldo <b class="amt">${pesos(saldo(id))}</b></span></div></div>
+  <h3>Aportes por lote</h3><div class="card"><div class="lots">${g}</div><div class="legend"><span><b class="p-ok">■</b> Pagó</span><span><b class="p-warn">▢</b> Avisó, falta verificar</span><span>▢ Falta</span></div></div>
+  ${!admin()&&YO&&!c.cerrada?(mi==='debe'?`<button class="btn full" data-act="sheet" data-a="pagar:${id}">Ya transferí ${pesos(c.cuota)}</button>`:`<div class="card"><span class="pill ${mi==='ok'?'p-ok':'p-warn'}">${mi==='ok'?'Tu aporte está confirmado':'Avisaste tu pago, falta que lo confirmen'}</span></div>`):''}
+  ${admin()&&!c.cerrada?`<button class="btn full" data-act="sheet" data-a="gasto:${id}">Registrar un gasto</button>`:''}
+  <h3>Movimientos</h3><div class="card"><div class="list">${movs(id).reverse().map(x=>movRow(x)+(admin()&&x.g&&!x.g.anulado?`<div><span></span><button class="btn danger sm" data-act="sheet" data-a="anular:${x.g.id}">Anular gasto</button></div>`:'')).join('')||'<div class="muted">Sin movimientos.</div>'}</div></div>`;
+}
+function vAvisos(){
+  return `<div class="row"><h2>Comunicados</h2>${admin()?'<button class="btn sm" data-act="sheet" data-a="aviso">Publicar</button>':''}</div>
+  <p class="muted small">Acá solo publica el administrador. Las opiniones van en la discusión de cada propuesta.</p>
+  ${D.avisos.map(a=>`<div class="card"><span class="title">${esc(a.t)}</span><p>${esc(a.c)}</p><div class="row small muted"><span>${a.f}</span><span>Leído por ${a.leidos.length} de ${N} lotes</span></div></div>`).join('')||'<p class="muted">Todavía no hay comunicados.</p>'}`;
+}
+function vMas(){
+  return `<h2>Más</h2><div class="card menu">
+  <button data-act="go" data-a="${admin()?'padron':'cuenta:'+YO}">${admin()?'Estado de cuenta por lote':'Mi estado de cuenta'}<span>›</span></button>
+  <button data-act="go" data-a="reclamos">Reclamos de mantenimiento<span>›</span></button>
+  <button data-act="go" data-a="padron">Padrón de lotes<span>›</span></button>
+  <button data-act="go" data-a="log">Registro de actividad<span>›</span></button></div>
+  ${admin()||soporte()?`<h3>${admin()?'Administración':'Soporte técnico'}</h3><div class="card menu"><button data-act="sheet" data-a="ajustes">Datos del complejo y alias de pago<span>›</span></button><button data-act="go" data-a="lotes">Lotes, dueños y PIN de ingreso<span>›</span></button></div>`:''}
+  ${MODEL?'<p class="muted small">Modelo de muestra. Los nombres, montos y fechas son de ejemplo y lo que cargues se pierde al recargar la página.</p>':`<h3>Mi acceso</h3><div class="card menu"><button data-act="sheet" data-a="mipin">Cambiar mi ${admin()?'clave':'PIN'}<span>›</span></button><button data-act="salir">Cerrar sesión<span>›</span></button></div>`}`;
+}
+function vCuenta(l){
+  const tot=sum(D.pagos.filter(p=>p.lote===l&&p.estado==='confirmado')), deb=deudas(l).reduce((t,c)=>t+(+c.cuota),0);
+  return `<button class="back" data-act="go" data-a="${admin()?'padron':''}">‹ Volver</button><h2>${esc(quien(l))}</h2>
+  <div class="card"><div class="row"><span class="muted small">Aportado en total</span><span class="num money">${pesos(tot)}</span></div><div class="row"><span class="muted small">Pendiente</span><span class="num ${deb?'p-bad':''}">${pesos(deb)}</span></div></div>
+  <div class="card"><div class="list">${D.cajas.map(c=>{const e=estLote(c.id,l),p=D.pagos.find(p=>p.caja===c.id&&p.lote===l&&p.estado!=='rechazado');return `<div><span>${esc(c.nombre)}<br><span class="muted small">${p?'Pago del '+p.fecha:c.vence?'Vence el '+c.vence:''}</span></span><span style="text-align:right"><span class="amt">${pesos(c.cuota)}</span><br><span class="pill ${e==='ok'?'p-ok':e==='ver'?'p-warn':c.cerrada?'p-dis':'p-bad'}">${e==='ok'?'Pagado':e==='ver'?'Por verificar':c.cerrada?'No aportó':'Debe'}</span></span></div>`}).join('')||'<div class="muted">Todavía no hay cajas.</div>'}</div></div>`;
+}
+function vPadron(){
+  return `<button class="back" data-act="go" data-a="">‹ Más</button><h2>Padrón de lotes</h2><div class="card"><div class="list">${Array.from({length:N},(_,i)=>{const d=deudas(i+1).length;return `<div><span><b>Lote ${i+1}</b>${AP[i]?' · '+esc(AP[i]):''}</span><span class="wrap"><span class="pill ${d?'p-bad':'p-ok'}">${d?'Debe '+d:'Al día'}</span>${admin()?`<button class="btn sec sm" data-act="go" data-a="cuenta:${i+1}">Ver</button>`:''}</span></div>`}).join('')}</div></div>`;
+}
+function vLog(){
+  return `<button class="back" data-act="go" data-a="">‹ Más</button><h2>Registro de actividad</h2><p class="muted small">Todo lo que hacen el administrador y el soporte queda anotado acá, a la vista de todos los lotes. No se puede editar ni borrar.</p>
+  <div class="card"><div class="list">${D.log.map(x=>`<div><span><b class="small">${esc(x.qn||quien(x.q))}</b><br>${esc(x.t)}</span><span class="muted small" style="white-space:nowrap">${x.f}</span></div>`).join('')||'<div class="muted">Sin actividad.</div>'}</div></div>`;
+}
+function vLotes(){
+  let h='';for(let l=1;l<=N;l++){const tp=MODEL||(D.lotes.find(x=>x.lote===l)||{}).pin;h+=`<div><span><b>Lote ${l}</b> ${MODEL?'':`<span class="pill ${tp?'p-ok':'p-dis'}">${tp?'Con PIN':'Sin PIN'}</span>`}<br><span class="small ${AP[l-1]?'':'muted'}">${AP[l-1]?esc(AP[l-1]):'Sin dueño cargado'}</span></span><span class="wrap"><button class="btn sec sm" data-act="sheet" data-a="lote:${l}">Editar</button><button class="btn sec sm" data-act="hacer" data-a="pin:${l}">Nuevo PIN</button></span></div>`}
+  return `<button class="back" data-act="go" data-a="">‹ Más</button><h2>Lotes y PIN</h2><p class="muted small">Cada lote entra con su número y un PIN. Al generar uno nuevo, el anterior deja de servir y queda anotado en el registro.</p>
+  ${soporte()?`<div class="card"><div class="row"><span><b>${esc(CFG.admin)}</b><br><span class="small muted">Cuenta del administrador</span></span><button class="btn sec sm" data-act="hacer" data-a="pin:0">Nueva clave</button></div></div>`:''}
+  <div class="card"><div class="list">${h}</div></div>`;
+}
+function vReclamos(){
+  const cl={Abierto:'p-bad','En curso':'p-warn',Resuelto:'p-ok'}, sig={Abierto:'En curso','En curso':'Resuelto'};
+  return `<button class="back" data-act="go" data-a="">‹ Más</button><div class="row"><h2>Reclamos</h2><button class="btn sm" data-act="sheet" data-a="reclamo">Nuevo</button></div>
+  ${D.reclamos.map(r=>`<div class="card"><div class="row"><span class="title">${esc(r.t)}</span><span class="pill ${cl[r.estado]}">${r.estado}</span></div>${r.d?'<p>'+esc(r.d)+'</p>':''}${adj(r,'Ver foto')}<div class="row small muted"><span>${esc(quien(r.q))} · ${r.f}</span>${admin()&&sig[r.estado]?`<button class="btn sec sm" data-act="hacer" data-a="reclamo_sig:${r.id}">Pasar a ${sig[r.estado].toLowerCase()}</button>`:''}</div></div>`).join('')||'<p class="muted">No hay reclamos.</p>'}`;
+}
+/* ---------- formularios ---------- */
+function sheet(){
+  if(!S.sheet) return '';
+  const [t,a]=S.sheet.split(':'); let h='', cerrar='Cancelar';
+  if(t==='prop') h=`<h2>Nueva propuesta</h2><form data-form="prop"><label>Título<input id="f-t" required maxlength="120" placeholder="Ej.: Arreglar el alambrado"></label><label>¿Qué proponés y por qué?<textarea id="f-d" required maxlength="4000"></textarea></label><label>Costo estimado (si lo sabés)<input id="f-c" type="number" min="0" inputmode="numeric" placeholder="0"></label><label>Foto<input id="f-f" type="file" accept="image/*"></label><button class="btn">Publicar propuesta</button></form>`;
+  if(t==='pagar'){const c=D.cajas.find(x=>x.id==a);h=`<h2>Avisar transferencia</h2><div class="card"><div class="row"><span>${esc(c.nombre)}</span><span class="num money">${pesos(c.cuota)}</span></div><p class="muted small">Transferí a ${esc(CFG.admin)}${CFG.alias?', alias <b>'+esc(CFG.alias)+'</b>':''}</p></div><form data-form="pagar" data-a="${a}"><label>Comprobante (foto o PDF)<input id="f-comp" type="file" accept="image/*,application/pdf"></label><button class="btn">Ya transferí</button><p class="muted small">${esc(CFG.admin)} confirma cuando ve la plata en la cuenta.</p></form>`}
+  if(t==='gasto') h=`<h2>Registrar un gasto</h2><form data-form="gasto" data-a="${a}"><label>Concepto<input id="f-t" required maxlength="200" placeholder="Ej.: Compra de luminarias"></label><label>Monto<input id="f-c" type="number" min="1" required inputmode="numeric"></label><label>Factura o recibo<input id="f-comp" type="file" accept="image/*,application/pdf"></label><button class="btn">Guardar gasto</button><p class="muted small">Queda visible para todos los lotes y no se puede borrar.</p></form>`;
+  if(t==='anular') h=`<h2>Anular gasto</h2><form data-form="anular" data-a="${a}"><label>Motivo (lo ven todos los lotes)<input id="f-t" required maxlength="300"></label><button class="btn danger">Anular</button></form>`;
+  if(t==='pres') h=`<h2>Agregar presupuesto</h2><form data-form="pres" data-a="${a}"><label>Proveedor<input id="f-t" required maxlength="120"></label><label>Monto<input id="f-c" type="number" min="1" required inputmode="numeric"></label><label>Plazo<input id="f-p" maxlength="60" placeholder="Ej.: 10 días"></label><label>Notas<input id="f-d" maxlength="300"></label><label>Archivo (foto o PDF)<input id="f-comp" type="file" accept="image/*,application/pdf"></label><button class="btn">Guardar</button></form>`;
+  if(t==='abrir') h=`<h2>Abrir votación</h2><form data-form="abrir_votacion" data-a="${a}"><label>¿Cuántos días dura?<input id="f-c" type="number" min="1" max="60" required value="7"></label><button class="btn">Abrir votación</button><p class="muted small">Vota un lote, un voto. Podés cerrarla antes si ya votaron todos.</p></form>`;
+  if(t==='cajaNueva'){const p=P(a);h=`<h2>Crear caja</h2><form data-form="crear_caja" data-a="${a}"><label>Monto total a recaudar<input id="f-c" type="number" min="1" required inputmode="numeric" value="${Math.round(p.costo)||''}"></label><label>Fecha límite para aportar<input id="f-v" type="date" required value="${isoMas(30)}"></label><button class="btn">Crear caja</button><p class="muted small">Se divide en partes iguales entre los ${N} lotes.</p></form>`}
+  if(t==='ajustes') h=`<h2>Datos del complejo</h2><form data-form="cfg"><label>Nombre del complejo<input id="f-t" required maxlength="80" value="${esc(CFG.nombre)}"></label><label>Nombre del administrador<input id="f-d" required maxlength="60" value="${esc(CFG.admin)}"></label><label>Alias para transferir<input id="f-p" maxlength="80" value="${esc(CFG.alias)}"></label><label>Cantidad de lotes<input id="f-c" type="number" min="2" max="60" required value="${N}"></label><button class="btn">Guardar</button><p class="muted small">Los cambios de alias y de cantidad de lotes quedan en el registro de actividad.</p></form>`;
+  if(t==='lote') h=`<h2>Lote ${a}</h2><form data-form="lote" data-a="${a}"><label>Dueño o familia<input id="f-t" required maxlength="60" value="${esc(AP[a-1]||'')}"></label><button class="btn">Guardar</button></form>`;
+  if(t==='aviso') h=`<h2>Publicar comunicado</h2><form data-form="aviso"><label>Título<input id="f-t" required maxlength="120"></label><label>Mensaje<textarea id="f-d" required maxlength="4000"></textarea></label><button class="btn">Publicar para los ${N} lotes</button></form>`;
+  if(t==='reclamo') h=`<h2>Nuevo reclamo</h2><form data-form="reclamo"><label>¿Qué pasa?<input id="f-t" required maxlength="120" placeholder="Ej.: Luminaria quemada"></label><label>Detalle<textarea id="f-d" maxlength="2000"></textarea></label><label>Foto<input id="f-f" type="file" accept="image/*"></label><button class="btn">Enviar al administrador</button></form>`;
+  if(t==='mipin') h=`<h2>Cambiar mi ${admin()?'clave':'PIN'}</h2><form data-form="cambiar_pin"><label>${admin()?'Clave actual':'PIN actual'}<input id="f-t" type="password" required autocomplete="current-password"></label><label>${admin()?'Clave nueva (8 caracteres o más)':'PIN nuevo (4 a 8 números)'}<input id="f-d" type="password" required ${admin()?'minlength="8"':'inputmode="numeric" pattern="[0-9]{4,8}"'} autocomplete="new-password"></label><button class="btn">Cambiar</button></form>`;
+  if(t==='pinok'){const x=S.pin;cerrar='Listo';h=`<h2>${x.lote==0?'Clave nueva del administrador':'PIN nuevo del lote '+x.lote}</h2><div class="card"><div class="pinbig">${esc(x.pin)}</div><p class="muted small">Anotalo o copiá el mensaje ahora: no se vuelve a mostrar.</p></div><button class="btn" data-act="copiarPin">Copiar mensaje para WhatsApp</button>`}
+  if(t==='ver'){const x=S.arch;cerrar='Cerrar';h=`<h2>${esc(x.nombre||'Archivo')}</h2>${x.mime.startsWith('image/')?`<img src="${x.url}" alt="Archivo adjunto">`:`<a class="btn" href="${x.url}" target="_blank" rel="noopener" download="${esc(x.nombre)}">Abrir el archivo</a>`}`}
+  return `<div class="sheetbg" data-act="cerrar"><div class="sheet" role="dialog" aria-modal="true">${h}<button class="btn sec" data-act="cerrar" data-force="1">${cerrar}</button></div></div>`;
+}
+const msgPin=x=>x.lote==0?`Hola ${CFG.admin}, tu clave de administrador para la app de ${CFG.nombre} es ${x.pin}. Entrá en ${location.origin+location.pathname}, tocá "Soy el administrador" y cambiala desde Más.`:`Hola, tu PIN para la app de ${CFG.nombre} es ${x.pin}. Entrá en ${location.origin+location.pathname} con tu número de lote (${x.lote}) y ese PIN. Podés cambiarlo desde Más.`;
+/* ---------- pantallas de acceso ---------- */
+function vAuth(){
+  const cab=`<header><div class="htop"><h1>${esc(CFG.nombre)}<small>Propuestas, votos y caja a la vista de todos</small></h1></div></header>`;
+  const err=S.err?`<p class="err" role="alert">${esc(S.err)}</p>`:'';
+  if(S.pant==='cargando') return cab+`<div class="auth"><p class="muted">Cargando…</p>${err}${S.err?'<button class="btn" data-act="reintentar">Reintentar</button>':''}</div>`;
+  if(S.pant==='instalar') return cab+`<div class="auth"><h2>Configuración inicial</h2><p class="muted small">Se hace una sola vez. Quien completa este paso queda como soporte técnico de la plataforma.</p>${err}
+    <form data-form="instalar"><label>Nombre del complejo<input id="i-nombre" required maxlength="80" value="Complejo Rehue"></label><label>Cantidad de lotes<input id="i-lotes" type="number" min="2" max="60" required value="18"></label>
+    <h3>Administrador</h3><label>Nombre<input id="i-admin" required maxlength="60" value="Maxi"></label><label>Alias para recibir transferencias<input id="i-alias" maxlength="80"></label><label>Clave inicial del administrador (8 caracteres o más)<input id="i-clave" required minlength="8" autocomplete="off"></label>
+    <h3>Vos (soporte técnico)</h3><label>Tu número de lote<input id="i-lote" type="number" min="1" max="60" required></label><label>Tu nombre o familia<input id="i-yo" maxlength="60" required></label><label>Tu PIN (4 a 8 números)<input id="i-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" required autocomplete="new-password"></label>
+    <button class="btn">Instalar y entrar</button></form></div>`;
+  return cab+`<div class="auth"><h2>${S.esAdmin?'Ingreso del administrador':'Ingresá con tu lote'}</h2>${err}
+    <form data-form="login">${S.esAdmin?'':'<label>Número de lote<input id="l-lote" type="number" min="1" max="60" required inputmode="numeric" autocomplete="username"></label>'}
+    <label>${S.esAdmin?'Clave':'PIN'}<input id="l-pin" type="password" required ${S.esAdmin?'':'inputmode="numeric"'} autocomplete="current-password"></label><button class="btn">Entrar</button></form>
+    <button class="lnk" data-act="modoAdmin">${S.esAdmin?'Soy vecino, entro con mi lote':'Soy el administrador'}</button>
+    <p class="muted small">¿No tenés PIN o lo olvidaste? Pedíselo al administrador o al soporte técnico.</p></div>`;
+}
+/* ---------- render ---------- */
+function render(keep){
+  if(S.pant!=='app'){$('#app').innerHTML=vAuth();return}
+  const m=$('main'), sc=keep&&m?m.scrollTop:0;
+  let v=S.view, body;
+  if(v){const [t,a]=v.split(':');body=t==='prop'?vProp(+a):t==='caja'?vCajaDet(+a):t==='cuenta'?vCuenta(+a):t==='padron'?vPadron():t==='log'?vLog():t==='lotes'?vLotes():vReclamos()}
+  else body={inicio:vInicio,props:vProps,caja:vCaja,avisos:vAvisos,mas:vMas}[S.tab]();
+  const noLe=YO?D.avisos.filter(a=>!a.leidos.includes(YO)).length:0, pv=porVerificar().length;
+  const nav=[['inicio','Inicio'],['props','Propuestas'],['caja','Caja'],['avisos','Avisos'],['mas','Más']];
+  $('#app').innerHTML=`<header><div class="htop"><h1>${esc(CFG.nombre)}<small>${N} lotes · ${admin()?esc(CFG.admin)+', administrador':'Lote '+YO+(ap(YO)?', '+esc(ap(YO)):'')+(soporte()?' · soporte técnico':'')}</small></h1>${MODEL?'<span class="demo">MODELO</span>':''}</div>
+  ${MODEL?`<div class="rol" role="group" aria-label="Ver como"><button aria-pressed="${S.rol==='vecino'}" data-act="rol" data-a="vecino">Vecino</button><button aria-pressed="${admin()}" data-act="rol" data-a="admin">Administrador</button><button aria-pressed="${soporte()}" data-act="rol" data-a="soporte">Vecino + soporte</button></div>`:''}</header>
+  <main>${body}</main>
+  <nav>${nav.map(n=>`<button aria-current="${S.tab===n[0]?'page':'false'}" data-act="tab" data-a="${n[0]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ico[n[0]]}</svg>${n[1]}${n[0]==='avisos'&&!admin()&&noLe?`<span class="dot">${noLe}</span>`:''}${n[0]==='caja'&&admin()&&pv?`<span class="dot">${pv}</span>`:''}</button>`).join('')}</nav>
+  ${sheet()}${S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:''}`;
+  if(keep) $('main').scrollTop=sc;
+}
+let tt;function toast(t){S.toast=t;clearTimeout(tt);tt=setTimeout(()=>{S.toast='';if(S.pant==='app'&&!document.querySelector('.sheet'))render(true);else{const e=$('.toast');if(e)e.remove()}},3200)}
+const OKMSG={votar:'Tu voto quedó registrado',elegir:'Presupuesto elegido',confirmar:'Pago confirmado, ya figura en el libro de caja',rechazar:'Marcado como no recibido',cerrar_votacion:'Votación cerrada',a_obra:'Propuesta en obra',terminar:'Mejora terminada y caja cerrada',descartar:'Propuesta descartada'};
+const A={
+  rol(a){S.rol=a;S.sheet=null;if(S.view&&!/^(prop|caja):/.test(S.view))S.view=null;return false},
+  tab(a){S.tab=a;S.view=null;if(a==='avisos'&&!admin()&&YO&&D.avisos.some(x=>!x.leidos.includes(YO)))Promise.resolve().then(()=>act('leer')).then(()=>render(true)).catch(()=>{});return false},
+  go(a){S.view=a||null;if(a.startsWith('prop:')){S.tab='props';S.ptab='resumen'}if(a.startsWith('caja:'))S.tab='caja';if(['reclamos','padron','log','lotes'].includes(a)||a.startsWith('cuenta'))S.tab='mas';return false},
+  filtro(a){S.filtro=a},ptab(a){S.ptab=a},ctab(a){S.ctab=a},
+  sheet(a){S.sheet=a},
+  cerrar(){if(S.arch){URL.revokeObjectURL(S.arch.url);S.arch=null}S.pin=null;S.sheet=null},
+  votar(a){const [prop,voto]=a.split(':');return act('votar',{prop:+prop,voto}).then(()=>toast(OKMSG.votar))},
+  hacer(a){const [tipo,id]=a.split(':');const k={anotar:'tarea',elegir:'pres',confirmar:'pago',rechazar:'pago',reclamo_sig:'reclamo',pin:'lote'}[tipo]||'prop';
+    return act(tipo,{[k]:+id}).then(r=>{if(tipo==='pin'){S.pin={lote:+id,pin:r.pin};S.sheet='pinok'}else if(OKMSG[tipo])toast(OKMSG[tipo])})},
+  ver(a){return rpc('rehue_archivo',{p_token:TOKEN,p_id:+a}).then(x=>fetch('data:'+x.mime+';base64,'+x.datos).then(r=>r.blob()).then(b=>{S.arch={nombre:x.nombre,mime:x.mime,url:URL.createObjectURL(b)};S.sheet='ver'}))},
+  copiar(){return navigator.clipboard.writeText(rendicion()).then(()=>toast('Rendición copiada'),()=>toast('No se pudo copiar. Seleccioná el texto a mano.'))},
+  copiarPin(){return navigator.clipboard.writeText(msgPin(S.pin)).then(()=>toast('Mensaje copiado'),()=>toast('No se pudo copiar. Anotá el PIN a mano.'))},
+  pdf(){window.print()},
+  salir(){const t=TOKEN;fuera();S.err='';rpc('rehue_salir',{p_token:t}).catch(()=>{});return false},
+  modoAdmin(){S.esAdmin=!S.esAdmin;S.err='';return false},
+  reintentar(){iniciar();return false}
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el||busy)return;
+  if(el.dataset.act==='cerrar'&&!el.dataset.force&&e.target!==el)return;
+  let r;try{r=A[el.dataset.act](el.dataset.a||'')}catch(err){r=Promise.reject(err)}
+  if(r&&r.then)r.then(()=>render(true),err=>{toast(err.message||'Algo salió mal');render(true)});else render(r!==false);
+});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();if(busy)return;
+  const f=e.target,k=f.dataset.form,a=f.dataset.a,val=i=>{const x=f.querySelector('#'+i);return x?x.value.trim():''},btn=f.querySelector('button.btn');
+  if(btn)btn.disabled=true;
+  try{
+    if(k==='login'||k==='instalar'){
+      S.err='';
+      const r=k==='login'?await rpc('rehue_login',{p_lote:S.esAdmin?0:+val('l-lote'),p_pin:val('l-pin')})
+        :await rpc('rehue_instalar',{p_nombre:val('i-nombre'),p_lotes:+val('i-lotes'),p_alias:val('i-alias'),p_admin_nombre:val('i-admin'),p_admin_clave:val('i-clave'),p_lote:+val('i-lote'),p_lote_nombre:val('i-yo'),p_pin:val('i-pin')});
+      if(r.error){S.err=r.error;render();return}
+      guardarToken(r.token);await cargar();render();return;
+    }
+    const ar=await archivoDe(f); let d, msg='';
+    if(k==='comentar')d={prop:+a,texto:val('f-com')};
+    if(k==='tarea')d={prop:+a,texto:val('f-tarea')};
+    if(k==='prop'){d={titulo:val('f-t'),desc:val('f-d'),costo:+val('f-c')||0};msg='Propuesta publicada'}
+    if(k==='pagar'){d={caja:+a};msg='Aviso enviado al administrador'}
+    if(k==='gasto'){d={caja:+a,concepto:val('f-t'),monto:+val('f-c')};msg='Gasto registrado, visible para todos'}
+    if(k==='anular'){d={gasto:+a,motivo:val('f-t')};msg='Gasto anulado'}
+    if(k==='pres')d={prop:+a,prov:val('f-t'),monto:+val('f-c'),plazo:val('f-p'),nota:val('f-d')};
+    if(k==='abrir_votacion'){d={prop:+a,dias:+val('f-c')};msg='Votación abierta'}
+    if(k==='crear_caja'){d={prop:+a,total:+val('f-c'),vence:val('f-v')};msg='Caja creada'}
+    if(k==='cfg'){d={nombre:val('f-t'),admin:val('f-d'),alias:val('f-p'),lotes:+val('f-c')};msg='Datos guardados'}
+    if(k==='lote'){d={lote:+a,nombre:val('f-t')};msg='Lote actualizado'}
+    if(k==='aviso'){d={titulo:val('f-t'),cuerpo:val('f-d')};msg='Comunicado publicado'}
+    if(k==='reclamo'){d={titulo:val('f-t'),detalle:val('f-d')};msg='Reclamo enviado'}
+    if(k==='cambiar_pin'){d={actual:val('f-t'),pin:val('f-d')};msg='Listo, ya quedó cambiado'}
+    if(ar)d.archivo=ar;
+    await act(k,d);
+    if(k==='prop'){S.tab='props';S.view=null;S.filtro='todas'}
+    S.sheet=null;if(msg)toast(msg);render(true);
+  }catch(err){
+    if(S.pant!=='app'){S.err=err.message;render()}else{toast(err.message||'Algo salió mal');render(true)}
+  }
+});
+async function iniciar(){
+  if(MODEL){render();return}
+  S.pant='cargando';S.err='';render();
+  try{
+    try{TOKEN=localStorage.getItem('rehue_token')}catch(e){}
+    if(TOKEN){await cargar();if(S.pant==='app'){render();return}}
+    const r=await rpc('rehue_instalado');if(r.nombre)CFG.nombre=r.nombre;
+    S.pant=r.instalado?'login':'instalar';render();
+  }catch(e){S.pant='cargando';S.err=e.message;render()}
+}
+function refrescar(){
+  if(MODEL||S.pant!=='app'||busy||S.sheet||document.visibilityState!=='visible')return;
+  const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
+  cargar().then(()=>render(true)).catch(()=>{});
+}
+setInterval(refrescar,45000);
+document.addEventListener('visibilitychange',refrescar);
+iniciar();
+</script>
+</body>
+</html>
