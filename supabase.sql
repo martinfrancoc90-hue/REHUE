@@ -194,7 +194,7 @@ begin
   if p_lote is null or p_lote < 1 or p_lote > p_lotes then raise exception 'Tu número de lote no existe'; end if;
   if p_pin !~ '^[0-9]{4,8}$' then raise exception 'El PIN tiene que tener entre 4 y 8 números'; end if;
   if length(coalesce(p_admin_clave, '')) < 8 then raise exception 'La clave del administrador necesita al menos 8 caracteres'; end if;
-  update rehue_cfg set nombre = left(p_nombre, 80), lotes = p_lotes, alias = left(coalesce(p_alias, ''), 80), admin_nombre = left(p_admin_nombre, 60);
+  update rehue_cfg set nombre = left(p_nombre, 80), lotes = p_lotes, alias = left(coalesce(p_alias, ''), 80), admin_nombre = left(p_admin_nombre, 60) where id = 1;
   insert into rehue_usuarios (lote) select g from generate_series(1, p_lotes) g;
   update rehue_usuarios set nombre = left(coalesce(p_lote_nombre, ''), 60), soporte = true, pin_hash = crypt(p_pin, gen_salt('bf'))
    where lote = p_lote returning id into uid;
@@ -342,7 +342,7 @@ begin
         insert into rehue_log (quien, texto) values (quien, 'Editó los datos del complejo'); end if;
       update rehue_cfg set nombre = left(coalesce(nullif(btrim(d ->> 'nombre'), ''), nombre), 80),
         admin_nombre = left(coalesce(nullif(btrim(d ->> 'admin'), ''), admin_nombre), 60),
-        alias = left(coalesce(d ->> 'alias', alias), 80), lotes = n;
+        alias = left(coalesce(d ->> 'alias', alias), 80), lotes = n where id = 1;
     elsif p_tipo = 'lote' then
       update rehue_usuarios set nombre = left(coalesce(d ->> 'nombre', ''), 60) where lote = (d ->> 'lote')::int;
       if not found then raise exception 'Ese lote no existe'; end if;
